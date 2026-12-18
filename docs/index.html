@@ -24,7 +24,7 @@
         }
         .app-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
           gap: 16px;
         }
         .app-card {
@@ -83,21 +83,21 @@
                         <h3>VictoryXR Transcript Formatter</h3>
                         <p>Format transcripts from HoloTutor/VictoryXR.</p>
                     </div>
-                    <a href="helpers/victoryxr_transcript_formatter.html" class="btn-uga">Launch App</a>
+                    <a href="helpers/victoryxr_transcript_formatter.html" class="btn-uga" aria-label="Launch App — VictoryXR Transcript Formatter">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Whisper Transcript Formatter</h3>
                         <p>Format transcripts from Whisper.</p>
                     </div>
-                    <a href="helpers/whisper_transcript_formatter.html" class="btn-uga">Launch App</a>
+                    <a href="helpers/whisper_transcript_formatter.html" class="btn-uga" aria-label="Launch App — Whisper Transcript Formatter">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>oTranscribe Transcript Formatter</h3>
                         <p>Turn an oTranscribe .otr file into a table.</p>
                     </div>
-                    <a href="helpers/otr_transcript_formatter.html" class="btn-uga">Launch App</a>
+                    <a href="helpers/otr_transcript_formatter.html" class="btn-uga" aria-label="Launch App — oTranscribe Transcript Formatter">Launch App</a>
                 </div>
             </div>
         </section>
@@ -111,21 +111,21 @@
                         <h3>Modular Conversational AI systems</h3>
                         <p>Explore the basic five-stage conversational AI pipeline.</p>
                     </div>
-                    <a href="week_2/1_five_stage_pipeline.html" class="btn-uga">Launch App</a>
+                    <a href="week_2/1_five_stage_pipeline.html" class="btn-uga" aria-label="Launch App — Modular Conversational AI systems">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Intent Recognition</h3>
                         <p>Try out a sample intent recognition system.</p>
                     </div>
-                    <a href="week_2/2_intent.html" class="btn-uga">Launch App</a>
+                    <a href="week_2/2_intent.html" class="btn-uga" aria-label="Launch App — Intent Recognition">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Entities and coreference</h3>
                         <p>Try out a system for dealing with named entities and coreference.</p>
                     </div>
-                    <a href="week_2/3_coref.html" class="btn-uga">Launch App</a>
+                    <a href="week_2/3_coref.html" class="btn-uga" aria-label="Launch App — Entities and coreference">Launch App</a>
                 </div>
             </div>
         </section>
@@ -138,49 +138,49 @@
                         <h3>Under the hood</h3>
                         <p>Look at how conversations are represented by computers.</p>
                     </div>
-                    <a href="week_3/3B_tokens.html" class="btn-uga">Launch App</a>
+                    <a href="week_3/3B_tokens.html" class="btn-uga" aria-label="Launch App — Under the hood">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
-                        <h3>LLM parameter size</h3>
-                        <p>Compare LLMs of different parameter size. [Coming Soon]</p>
+                        <h3>Comparing language models of different sizes</h3>
+                        <p>Try one prompt with three models, then follow up with each model separately. Requires WebGPU.</p>
                     </div>
-                    <a href="https://alive-tricky-business.anvil.app/" class="btn-uga">Launch App</a>
+                    <a href="week_3/2B_compare_language_models.html" class="btn-uga" aria-label="Launch App — Activity 2B: Comparing language models of different sizes">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Mini-applet: RNN decoding</h3>
                         <p>See how decoder RNNs generate language.</p>
                     </div>
-                    <a href="week_3/3Bi_RNN_decoder.html" class="btn-uga">Launch App</a>
+                    <a href="week_3/3Bi_RNN_decoder.html" class="btn-uga" aria-label="Launch App — Mini-applet: RNN decoding">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Mini-applet: Transformer decoding</h3>
                         <p>See how decoder-only transformers generate language.</p>
                     </div>
-                    <a href="week_3/3Bii_Transformer_decoder.html" class="btn-uga">Launch App</a>
+                    <a href="week_3/3Bii_Transformer_decoder.html" class="btn-uga" aria-label="Launch App — Mini-applet: Transformer decoding">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Pretrained language models</h3>
                         <p>See how pretrained language models work.</p>
                     </div>
-                    <a href="https://grounded-soggy-spoonbill.anvil.app/" class="btn-uga">Launch App</a>
+                    <a href="https://grounded-soggy-spoonbill.anvil.app/" class="btn-uga" aria-label="Launch App — Pretrained language models">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Human feedback and RLHF</h3>
                         <p>Try your hand at being a crowdworker producing preference data for RLHF.</p>
                     </div>
-                    <a href="week_3/3E_rlhf_try.html" class="btn-uga">Launch App</a>
+                    <a href="week_3/3E_rlhf_try.html" class="btn-uga" aria-label="Launch App — Human feedback and RLHF">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>RLHF under the hood</h3>
                         <p>Explore how RLHF works under the hood, and how reward hacking occurs.</p>
                     </div>
-                    <a href="week_3/3F_rlhf_rewards.html" class="btn-uga">Launch App</a>
+                    <a href="week_3/3F_rlhf_rewards.html" class="btn-uga" aria-label="Launch App — RLHF under the hood">Launch App</a>
                 </div>
             </div>
         </section>
@@ -193,14 +193,14 @@
                         <h3>What Does MMLU Measure?</h3>
                         <p>Explore what the MMLU evaluation benchmark measures</p>
                     </div>
-                    <a href="week_4/4A_MMLU.html" class="btn-uga" aria-label="Launch Activity 4A: What Does MMLU Measure?">Launch App</a>
+                    <a href="week_4/4A_MMLU.html" class="btn-uga" aria-label="Launch App — Activity 4A: What Does MMLU Measure?">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Chatbot metrics tug-of-war</h3>
                         <p>Explore how a handoff rule changes containment, task completion, and abandonment.</p>
                     </div>
-                    <a href="week_4/4B_chatbot_metrics.html" class="btn-uga" aria-label="Launch Activity 4B: Chatbot Metrics Tug-of-War">Launch App</a>
+                    <a href="week_4/4B_chatbot_metrics.html" class="btn-uga" aria-label="Launch App — Activity 4B: Chatbot Metrics Tug-of-War">Launch App</a>
                 </div>
             </div>
         </section>
@@ -213,14 +213,14 @@
                         <h3>Picture reference game</h3>
                         <p>Play a game where you refer to pictures. Not as easy as it sounds!</p>
                     </div>
-                    <a href="week_5/5A_picture-reference-game.html" class="btn-uga" aria-label="Launch Activity 5A: Picture reference game">Launch App</a>
+                    <a href="week_5/5A_picture-reference-game.html" class="btn-uga" aria-label="Launch App — Activity 5A: Picture reference game">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Winograd schema reflections</h3>
                         <p>Play a game where you refer to pictures. Not as easy as it sounds!</p>
                     </div>
-                    <a href="week_5/5B_winograd_reflect.html" class="btn-uga" aria-label="Launch Activity 5B: Winograd schema reflections">Launch App</a>
+                    <a href="week_5/5B_winograd_reflect.html" class="btn-uga" aria-label="Launch App — Activity 5B: Winograd schema reflections">Launch App</a>
                 </div>
 
                 <div class="app-card">
@@ -228,7 +228,7 @@
                         <h3>Explicature and query rewriting</h3>
                         <p>Make conversational meaning explicit, then compare your rewrite with a language model.</p>
                     </div>
-                    <a href="week_5/5C_explicit_query_rewriting.html" class="btn-uga" aria-label="Launch Activity 5C: Explicature and query rewriting">Launch App</a>
+                    <a href="week_5/5C_explicit_query_rewriting.html" class="btn-uga" aria-label="Launch App — Activity 5C: Explicature and query rewriting">Launch App</a>
                 </div>
             </div>
         </section>
@@ -242,7 +242,7 @@
                         <h3>Georgia Candy WoZ</h3>
                         <p>Simulate a Wizard-of-Oz training session, and generate an intent classifier at the end.</p>
                     </div>
-                    <a href="https://everlasting-impractical-tamandua.anvil.app/" class="btn-uga" aria-label="Launch Activity 6A: Georgia Candy WoZ">Launch App</a>
+                    <a href="https://everlasting-impractical-tamandua.anvil.app/" class="btn-uga" aria-label="Launch App — Activity 6A: Georgia Candy WoZ">Launch App</a>
                 </div>
             </div>
         </section>
@@ -252,14 +252,14 @@
             <div class="app-grid">
                 <div class="app-card">
                     <div><h3>Backchannel locations</h3><p>Listen to the same recording, mark when you would respond, and compare listeners’ choices.</p></div>
-                    <a href="week_7/7A_backchannel_locations.html" class="btn-uga" aria-label="Launch Activity 7A: Backchannel Locations">Launch App</a>
+                    <a href="week_7/7A_backchannel_locations.html" class="btn-uga" aria-label="Launch App — Activity 7A: Backchannel Locations">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Sequence expansion</h3>
                         <p>Bracket adjacency pairs in a transcript and attach pre-, insert and post-expansions to their base pair.</p>
                     </div>
-                    <a href="week_7/7C_sequence_expansion.html" class="btn-uga" aria-label="Launch Activity 7C: Sequence Expansion">Launch App</a>
+                    <a href="week_7/7C_sequence_expansion.html" class="btn-uga" aria-label="Launch App — Activity 7C: Sequence Expansion">Launch App</a>
                 </div>
             </div>
         </section>
@@ -273,7 +273,7 @@
                         <h3>Presumptive grounding</h3>
                         <p>Compare two conversational strategies: proceeding with an assumption and asking for clarification.</p>
                     </div>
-                    <a href="week_7/7B_presumptive_grounding.html" class="btn-uga" aria-label="Launch Activity 7B: Presumptive Grounding">Launch App</a>
+                    <a href="week_7/7B_presumptive_grounding.html" class="btn-uga" aria-label="Launch App — Activity 7B: Presumptive Grounding">Launch App</a>
                 </div>
             </div>
         </section>
@@ -286,7 +286,7 @@
                         <h3>Turn-taking and TRPs</h3>
                         <p>Listen to natural conversation and mark when you could take the next turn.</p>
                     </div>
-                    <a href="week_9/9A_turn_taking_trps.html" class="btn-uga" aria-label="Launch Activity 9A: Turn-taking and TRPs">Launch App</a>
+                    <a href="week_9/9A_turn_taking_trps.html" class="btn-uga" aria-label="Launch App — Activity 9A: Turn-taking and TRPs">Launch App</a>
                 </div>
             </div>
         </section>
@@ -299,14 +299,14 @@
                         <h3>Conversation closing</h3>
                         <p>Start from the same completed task, then compare how two assistants respond when you try to end the conversation.</p>
                     </div>
-                    <a href="week_10/10A_conversation_opening_closing.html" class="btn-uga" aria-label="Launch Activity 10A: Conversation Closing">Launch App</a>
+                    <a href="week_10/10A_conversation_opening_closing.html" class="btn-uga" aria-label="Launch App — Activity 10A: Conversation Closing">Launch App</a>
                 </div>
                 <div class="app-card">
                     <div>
                         <h3>Plans and situated action</h3>
                         <p>Book a study room with a friendly chatbot that secretly follows a fixed plan, then see the plan and try again.</p>
                     </div>
-                    <a href="week_10/10B_plans_situated_action.html" class="btn-uga" aria-label="Launch Activity 10B: Plans and Situated Action">Launch App</a>
+                    <a href="week_10/10B_plans_situated_action.html" class="btn-uga" aria-label="Launch App — Activity 10B: Plans and Situated Action">Launch App</a>
                 </div>
             </div>
         </section>
@@ -314,21 +314,21 @@
     <section class="week-section">
         <h2>Week 11: Style and persona</h2><div class="app-grid">
             <div class="app-card">
-                <div><h3>Style and persona</h3><p>Edit system prompts, compare outputs and annotate language evidence.</p></div><a class="btn-uga" href="week_11/11A_style_persona.html">Launch App</a>
+                <div><h3>Style and persona</h3><p>Edit system prompts, compare outputs and annotate language evidence.</p></div><a class="btn-uga" href="week_11/11A_style_persona.html" aria-label="Launch App — Style and persona">Launch App</a>
             </div>
-            <div class="app-card"><div><h3>Temperature sampling</h3><p>Explore a bigram distribution and compare repeated LLM generations.</p></div><a class="btn-uga" href="week_11/11B_temperature_sampling.html">Launch App</a></div>
+            <div class="app-card"><div><h3>Temperature sampling</h3><p>Explore a bigram distribution and compare repeated LLM generations.</p></div><a class="btn-uga" href="week_11/11B_temperature_sampling.html" aria-label="Launch App — Temperature sampling">Launch App</a></div>
             <div class="app-card">
                 <div><h3>Personas in conversation</h3>
                     <p>Read PersonaChat conversations with both speakers' personas on top, and trace how each persona makes its way into the talk.</p>
-                </div><a class="btn-uga" href="week_11/11C_personachat_reader.html">Launch App</a></div></div>
+                </div><a class="btn-uga" href="week_11/11C_personachat_reader.html" aria-label="Launch App — Personas in conversation">Launch App</a></div></div>
         </section>
 
         <section class="week-section"><h2>Week 12: Stancetaking and politeness</h2>
             <div class="app-grid"><div class="app-card">
                 <div><h3>Stance and user persona</h3><p>Set the user and system personas, then highlight evaluative, deontic, epistemic and affective stance in the model's answers.</p></div>
-                <a href="week_12/12A_stance_user_persona.html" class="btn-uga" aria-label="Launch Activity 12A: Stance and User Persona">Launch App</a></div><div class="app-card">
+                <a href="week_12/12A_stance_user_persona.html" class="btn-uga" aria-label="Launch App — Activity 12A: Stance and User Persona">Launch App</a></div><div class="app-card">
                     <div><h3>AI sycophancy</h3><p>Inspect face-preserving language, question word-based clues, and compare a rewrite.</p></div>
-                    <a href="week_12/12B_ai_sycophancy.html" class="btn-uga" aria-label="Launch Activity 12B: AI Sycophancy">Launch App</a></div>
+                    <a href="week_12/12B_ai_sycophancy.html" class="btn-uga" aria-label="Launch App — Activity 12B: AI Sycophancy">Launch App</a></div>
                 </div></section>
         <section class="week-section">
             <h2>Week 13: Multimodality and nonverbal communication</h2>
@@ -338,7 +338,7 @@
                         <h3>Prosody with SSML</h3>
                         <p>Edit the speech markup of a voice-assistant call to move its prosodic focus and its transition-relevance places.</p>
                     </div>
-                    <a href="week_13/13A_ssml_prosody.html" class="btn-uga" aria-label="Launch Activity 13A: Prosody with SSML">Launch App</a>
+                    <a href="week_13/13A_ssml_prosody.html" class="btn-uga" aria-label="Launch App — Activity 13A: Prosody with SSML">Launch App</a>
                 </div>
             </div>
         </section>
@@ -346,7 +346,7 @@
             <h2>Week 14: Multilinguality</h2>
             <div class="app-grid"><div class="app-card">
                 <div><h3>Tokenisation across languages</h3><p>Train a small BPE tokenizer with different language balances and compare how the same sentences are split.</p></div>
-                <a href="week_14/14A_tokenisation_across_languages.html" class="btn-uga" aria-label="Launch Activity 14A: Tokenisation across languages">Launch App</a>
+                <a href="week_14/14A_tokenisation_across_languages.html" class="btn-uga" aria-label="Launch App — Activity 14A: Tokenisation across languages">Launch App</a>
             </div></div>
         </section>
         <section class="week-section">

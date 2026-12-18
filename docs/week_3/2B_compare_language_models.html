@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity 2B: Comparing Language Models of Different Sizes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,800;1,400&family=Merriweather+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="model-comparison/applet.css">
+</head>
+<body class="page--responsive-cards page--compact-end">
+<a class="skip-link" href="#main">Skip to activity</a>
+<header class="page-header">
+  <h1><a href="https://linguistics.uga.edu/">University of Georgia</a></h1>
+  <h2><a href="../index.html">Quantitative Linguistics Webapps</a></h2>
+</header>
+<main id="main" tabindex="-1">
+  <section class="lesson-container" aria-labelledby="activity-title">
+    <h3 id="activity-title" class="h3 mb-4">Activity 2B: Comparing Language Models of Different Sizes</h3>
+    <h4 class="uga-accent">Learning Objectives</h4>
+    <ul>
+      <li><strong>Compare</strong> how three language models of different sizes answer the same question.</li>
+      <li><strong>Evaluate</strong> how naturally each model responds, follows instructions and uses context across turns.</li>
+      <li><strong>Explain</strong> why parameter count alone cannot predict which model will give the most useful answer.</li>
+    </ul>
+    <h4 class="uga-accent">Background</h4>
+    <p>A language model learns numerical values called parameters during training. The labels M and B mean million and billion. These three models differ in size, training data and design. Each has been trained to follow instructions, but even a fluent answer can be wrong.</p>
+    <p>Prompts run on your device in a WebGPU browser over HTTPS or localhost. Each model can take hundreds of megabytes to download the first time you use it. If memory is limited, start with SmolLM2. Gemma 3 also needs shader-f16 support.</p>
+    <h4 class="uga-accent">Instructions</h4>
+    <ol>
+      <li>Select the models you want to compare. Enter a shared prompt and choose <strong>Send to selected models</strong>. The models answer one at a time.</li>
+      <li>Check the answers against a source you trust. Ask a follow-up that refers to something you said earlier. Use the prompt under each model to explore different topics or ask different questions.</li>
+      <li>Compare the replies and generation times. Choose <strong>Clear all conversations</strong> before testing a new prompt with a fresh history. Reloading also clears the conversations.</li>
+    </ol>
+  </section>
+  <section class="app-wrapper" id="comparison-lab" aria-labelledby="lab-title">
+    <div class="hero hero--text-only"><div class="hero-text">
+      <h2 id="lab-title">One prompt, <span>three models</span></h2>
+    </div></div>
+    <noscript>Enable JavaScript to compare the models.</noscript>
+    <fieldset>
+      <legend>Choose models for the shared prompt</legend>
+      <div class="choices">
+        <label><input type="checkbox" id="smol-selected" checked> SmolLM2 (135M)</label>
+        <label><input type="checkbox" id="qwen-selected" checked> Qwen2.5 (0.5B)</label>
+        <label><input type="checkbox" id="gemma-selected" checked> Gemma 3 (1B)</label>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-uga-outline" id="all-models">Select all</button>
+        <button type="button" class="btn-uga-outline" id="none">Deselect all</button>
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="shared">Shared prompt</label>
+      <p id="example">Try “Explain why <em>I saw her duck</em> has two meanings. Give one example for each.” You can use up to 600 characters per prompt.</p>
+      <textarea id="shared" rows="3" maxlength="600" aria-describedby="example"></textarea>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-uga" id="shared-send">Send to selected models</button>
+      <button type="button" class="btn-uga-outline" id="reset">Clear all conversations</button>
+    </div>
+    <p role="status" id="notice">Models run one at a time. Generation time excludes downloads and time in the queue.</p>
+    <p>Each model sees only its own conversation. Its individual send button works even when its checkbox is clear.</p>
+    <div class="model-grid">
+      <section aria-labelledby="smol-title" class="model">
+        <h3 id="smol-title">SmolLM2 <span>135M</span></h3>
+        <p>Hugging Face, <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct">SmolLM2 model card</a></p>
+        <ol id="smol-thread" aria-label="SmolLM2 conversation"></ol>
+        <p id="smol-status" role="status">Ready for a prompt.</p>
+        <p class="variant" id="smol-variant"></p>
+        <div class="field">
+          <label for="smol-input">Prompt for SmolLM2</label>
+          <textarea rows="3" id="smol-input" maxlength="600"></textarea>
+        </div>
+        <button type="button" class="btn-uga" id="smol-send">Send to SmolLM2</button>
+      </section>
+      <section aria-labelledby="qwen-title" class="model">
+        <h3 id="qwen-title">Qwen2.5 <span>0.5B</span></h3>
+        <p>Alibaba Cloud, <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct">Qwen2.5 model card</a></p>
+        <ol id="qwen-thread" aria-label="Qwen2.5 conversation"></ol>
+        <p id="qwen-status" role="status">Ready for a prompt.</p>
+        <p class="variant" id="qwen-variant"></p>
+        <div class="field">
+          <label for="qwen-input">Prompt for Qwen2.5</label>
+          <textarea rows="3" id="qwen-input" maxlength="600"></textarea>
+        </div>
+        <button type="button" class="btn-uga" id="qwen-send">Send to Qwen2.5</button>
+      </section>
+      <section aria-labelledby="gemma-title" class="model">
+        <h3 id="gemma-title">Gemma 3 <span>1B</span></h3>
+        <p>Google DeepMind, <a href="https://huggingface.co/google/gemma-3-1b-it">Gemma 3 model card</a></p>
+        <ol id="gemma-thread" aria-label="Gemma 3 conversation"></ol>
+        <p id="gemma-status" role="status">Ready for a prompt.</p>
+        <p class="variant" id="gemma-variant"></p>
+        <div class="field">
+          <label for="gemma-input">Prompt for Gemma 3</label>
+          <textarea rows="3" id="gemma-input" maxlength="600"></textarea>
+        </div>
+        <button type="button" class="btn-uga" id="gemma-send">Send to Gemma 3</button>
+      </section>
+    </div>
+  </section>
+  <section class="reflection-container" aria-labelledby="reflection-title">
+    <h3 id="reflection-title" class="uga-accent mb-3">Reflection &amp; Discussion Guide</h3>
+    <ol>
+      <li>Which reply sounded most natural? Did it answer the question or miss the point? Quote a detail and check its accuracy.</li>
+      <li>Which model best remembered an earlier detail when you asked a follow-up? What in the reply shows that it used the context?</li>
+      <li>Did the largest model always give the most useful reply? Compare answer quality, length and generation time. What else would you need to control to isolate the effect of model size?</li>
+    </ol>
+    <div class="reflection-notes field">
+      <label for="reflection">Write down your thoughts</label>
+      <textarea id="reflection" rows="5" maxlength="4000"></textarea>
+      <div class="btn-row"><button class="btn-uga" type="button" data-download-notes>Download my notes</button><span class="field-hint" role="status" data-download-status></span></div>
+      <p class="field-hint">Your notes stay in this browser and are not submitted to your instructor. Download them before you close this page.</p>
+    </div>
+  </section>
+</main>
+
+<section class="applet-feedback-card applet-feedback-card--followed" aria-labelledby="applet-feedback-heading">
+  <div class="applet-feedback-card__content">
+    <div>
+      <h2 id="applet-feedback-heading">Help us improve this applet</h2>
+      <a class="applet-feedback-card__tutorial" href="https://kaltura.uga.edu/media/t/1_bhor4qfq" target="_blank" rel="noopener noreferrer">New to GitHub? Watch the setup video <span class="visually-hidden">(opens in a new tab)</span></a>
+    </div>
+    <a class="applet-feedback-card__button" href="https://github.com/uga-ling2150/applets/issues/new?template=applet-feedback.yml&amp;title=%5BApplet%20feedback%5D%20Activity%202B%3A%20Comparing%20Language%20Models%20of%20Different%20Sizes&amp;applet=Activity%202B%3A%20Comparing%20Language%20Models%20of%20Different%20Sizes&amp;source-url=https%3A%2F%2Fuga-ling2150.github.io%2Fapplets%2Fweek_3%2F2B_compare_language_models.html" target="_blank" rel="noopener noreferrer">Report a problem or give feedback <span class="visually-hidden">(opens in a new tab)</span></a>
+  </div>
+</section>
+<footer class="source-card" aria-labelledby="sources-title">
+  <h3 id="sources-title">Sources &amp; permissions</h3>
+  <p>Based on the <a href="https://alive-tricky-business.anvil.app/">original Anvil comparison</a>. This version uses <a href="https://webllm.mlc.ai/">WebLLM</a> with a 128-token reply limit. Model cards describe the source models. The exact runtime version appears below each response. See the <a href="https://ai.google.dev/gemma/terms">Gemma terms of use</a>.</p>
+</footer>
+<script defer src="../reflection-notes.js"></script>
+<script defer src="model-comparison/core.js"></script>
+<script defer src="model-comparison/applet.js"></script>
+</body>
+</html>
