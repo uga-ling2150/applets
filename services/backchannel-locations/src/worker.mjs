@@ -14,10 +14,10 @@ export default {async fetch(r,env){
  if(r.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  let result;try{
  const p=new URL(r.url).pathname;
- const auth=env.ROOMS.get(env.ROOMS.idFromName('teacher-account'));
+ const auth=p==='/api/health'?null:env.ROOMS.get(env.ROOMS.idFromName('teacher-account'));
  const teacherRoute=p.match(/^\/api\/teacher\/(exchange|logout|session|rooms)$/);
  let identity=null;const isTeacher=async()=>{const check=await auth.fetch(new Request('https://internal/auth/check',{headers:r.headers}));if(check.ok)identity=await check.json();return check.ok;};
- if(p==='/api/health')result=json({ok:true,version:'7a-live-1'});
+ if(p==='/api/health')result=json({ok:true,version:'7a-live-1',trpMultiRecording:true});
  else if(['/api/teacher/start','/api/teacher/callback'].includes(p)&&r.method==='GET')return oauth(r,env,auth);
  else if(p==='/api/current'&&r.method==='GET')result=await env.ROOMS.get(env.ROOMS.idFromName('shared-directory')).fetch('https://internal/shared/current'+new URL(r.url).search);
  else if(p==='/api/teacher/next'&&r.method==='POST'){if(!await isTeacher())result=json({error:'Teacher sign-in is required.'},401);else result=await env.ROOMS.get(env.ROOMS.idFromName('shared-directory')).fetch('https://internal/shared/next'+new URL(r.url).search,{method:'POST'});}
