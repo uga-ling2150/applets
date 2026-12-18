@@ -23,7 +23,7 @@
       section.append(element('p', `${submissions.length} participant${submissions.length === 1 ? "" : "s"}, ${marks.length} choice${marks.length === 1 ? "" : "s"}, ${submissions.length - marks.length} without a choice.`));
       section.append(element('p', 'Click offset (seconds): negative = before the annotated turn end; positive = after. Each translucent dot is one choice; darker areas contain more choices.'));
       const minimum = -Math.ceil(clip.turnEnd);
-      const maximum = Math.max(0.5, Math.ceil(clip.duration - clip.turnEnd));
+      const maximum = Math.max(0.5, Math.ceil(Math.max(clip.duration - clip.turnEnd, ...offsets)));
       const x = t => 40 + (t - minimum) / (maximum - minimum) * 520;
       const svg = svgElement('svg', { viewBox: '0 0 600 64', 'aria-hidden': 'true', class: 'trp-dot-plot' });
       svg.append(svgElement('line', { x1: 40, x2: 560, y1: 42, y2: 42, stroke: '#555' }));

@@ -12,7 +12,40 @@
     { label: 'More than 0.5 s after the annotated end', test: n => n > 0.5 }
   ];
   function offset(mark, clip) {
-    return mark === null ? null : Math.round((mark - clip.turnEnd) * 100) / 100;
+    return mark === null ? null : Math.round((mark - clip.turnEnd) * 1000) / 1000;
+  }
+  // Resolve to a read-only explanation, or an empty string while this tab
+  // holds the response lock. Closing the tab releases its browser lock.
+  async function responseLock(browser, room) {
+    try {
+      const locks = browser.locks;
+      if (typeof locks?.request !== 'function') {
+        return 'View only. Web Locks are unavailable. To respond, open this link over HTTPS in a browser that supports Web Locks.';
+      }
+      return await new Promise((resolve, reject) => {
+        locks.request('9a-live:' + room, { ifAvailable: true }, lock => {
+          if (!lock) return resolve('Use your other tab to respond, or close it and reload this page.');
+          resolve('');
+          return new Promise(() => {});
+        }).catch(reject);
+      });
+    } catch {
+      return 'View only. This browser blocked the Web Locks request. To respond, try opening this link in another browser.';
+    }
+  }
+  // Keep 7A's shared clock unchanged. In 9A only, a response can follow
+  // the audio. Extrapolate during the last poll interval as well as after
+  // the teacher's ended event, so the two paths don't clamp to duration.
+  function classroomTime(session, clock, now, lastResponse, duration) {
+    if (!session || clock.rtt >= 800 || now - lastResponse >= 2000) return null;
+    const serverNow = clock.now(now);
+    if (session.status === 'ended') {
+      if (!session.responseUntil || serverNow >= session.responseUntil) return null;
+    } else if (!clock.usable(session, now, lastResponse)) return null;
+    const elapsed = Math.max(0, serverNow - session.sampleAt);
+    const milliseconds = session.position * 1000 + elapsed;
+    const limit = Math.round(duration * 1000) + (session.postRollMs || 0);
+    return milliseconds < limit ? Math.round(milliseconds) / 1000 : null;
   }
   function classify(value) {
     if (value === null) return 'No mark';
@@ -39,5 +72,5 @@
     }
     return { counts, missing };
   }
-  return { VERSION, BINS, offset, classify, validateSubmission, summarize };
+  return { VERSION, BINS, offset, classify, validateSubmission, summarize, classroomTime, responseLock };
 });

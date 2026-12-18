@@ -31,9 +31,22 @@
 #live-transcript { font-family: "Merriweather Sans", sans-serif; }
 .trp-distribution .trp-table { table-layout: fixed; overflow-wrap: anywhere; }
 
-.trp-mode-links a { color: var(--uga-red); text-decoration: underline; }
+.trp-mode-links a, #teacher-entry { color: var(--uga-red); text-decoration: underline; }
+#mode-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+#listening-options .btn-row { margin-bottom: 1rem; }
 .trp-dot-plot circle { stroke: #9b0028; stroke-width: 1; }
 
 .trp-axis { display: flex; justify-content: space-between; margin: 0 6.667%; font-size: .9rem; color: var(--text); }
 
 .trp-plot { max-width: 800px; }
+
+#live-panel, #live-teacher-tools { font-family: "Merriweather Sans", sans-serif; }
+#live-panel p:empty { display: none; }
+#live-mark { width: 100%; }
+#live-teacher-tools select, #live-teacher-tools input { width: 100%; min-width: 0; }
+#live-teacher-tools .field { min-width: 0; }
+
+#live-title, #live-round { text-transform: none; letter-spacing: normal; line-height: 1.25; }
+#live-title { font-size: clamp(1.35rem, 4vw, 1.8rem); }
+#live-round { font-size: 1.15rem; margin-top: 1rem; }
+#live-context, #live-status, #live-prompt { font-size: 1rem; margin: .5rem 0; }

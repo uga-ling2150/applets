@@ -1,6 +1,11 @@
 (() => {
   'use strict';
-  if (new URLSearchParams(location.search).get('mode') !== 'practice') return;
+  const params = new URLSearchParams(location.search);
+  if (params.get('mode') !== 'practice') return;
+  // Group files are local to this browser. Only open them from the teacher
+  // tools entry, never on an ordinary independent listening attempt.
+  const groupTools = params.get('view') === 'teacher';
+  document.getElementById('practice-tools').hidden = !groupTools;
   document.getElementById('practice-panel').hidden = false;
   const clips = window.TRP_CLIPS;
   const core = window.TRPCore;
@@ -9,7 +14,7 @@
   const $ = id => document.getElementById(id);
   const audio = $('clip-audio');
   let state = load(STORAGE);
-  let imported = load(GROUP);
+  let imported = groupTools ? load(GROUP) : [];
   let playing = false;
   let visibleCount = -1;
   let playhead, marker;
@@ -207,10 +212,13 @@
     $('round-title').focus();
   });
   function renderGroup() {
+    if (!groupTools) return;
     const submissions = [...imported];
     if (state.index === clips.length && !submissions.some(item => item.id === state.id)) submissions.push(state);
     chart($('group-chart'), submissions);
   }
+  if (state.index === clips.length) renderResults(); else renderRound();
+  if (!groupTools) return;
   $('import').addEventListener('change', async event => {
     let accepted = 0, rejected = 0;
     for (const file of event.target.files) {
@@ -230,5 +238,4 @@
     $('import-status').textContent = 'Imported group files cleared.';
   });
   renderGroup();
-  if (state.index === clips.length) renderResults(); else renderRound();
 })();
