@@ -60,6 +60,16 @@
     });
     target.scrollTop = target.scrollHeight;
   }
+  // Finish each jump immediately so a quick second key cannot get lost in
+  // the browser's scroll animation or move the surrounding page instead.
+  $('running-transcript').addEventListener('keydown', event => {
+    if (event.key !== 'Home' && event.key !== 'End') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const box = event.currentTarget;
+    if (box.scrollHeight <= box.clientHeight) return;
+    event.preventDefault();
+    box.scrollTo({ top: event.key === 'Home' ? 0 : box.scrollHeight, behavior: 'instant' });
+  });
   function renderWave(clip) {
     const svg = $('wave'); svg.replaceChildren();
     clip.wave.forEach((amplitude, i) => {
