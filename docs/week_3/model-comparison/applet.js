@@ -11,7 +11,7 @@
     show('Checking WebGPU support…');
     const adapter=await navigator.gpu?.requestAdapter();
     if (signal.aborted) return;
-    if (!adapter) throw new Error('This device has no available WebGPU adapter. Try a supported browser on a device with GPU acceleration, using HTTPS or localhost.');
+    if (!adapter) throw new Error('This browser cannot run a model here. Open the course link in a WebGPU browser with graphics acceleration enabled.');
     const id=modelId(model,adapter.features.has('shader-f16'));
     let engine, generating=false, unloading;
     const unload=()=>unloading ??= engine.unload().catch(()=>{});
@@ -76,7 +76,22 @@
     $('round-actions').hidden=!running && !retry;
   }
   function clearRetry() { retry=null; actions(); }
-  $('shared').addEventListener('input',clearRetry);
+  function updateExample() {
+    $('use-example').disabled=Boolean($('shared').value.trim());
+  }
+  $('shared').addEventListener('input',()=>{
+    clearRetry();
+    updateExample();
+  });
+  $('use-example').addEventListener('click',()=>{
+    if (!$('shared').value.trim()) {
+      $('shared').value=$('sample-text').textContent;
+      clearRetry();
+      updateExample();
+    }
+    $('shared').focus();
+  });
+  updateExample();
   stopButton.addEventListener('click',()=>running?.abort());
   retryButton.addEventListener('click',()=>{
     if (retry && retry.prompt===$('shared').value) send(retry.keys,$('shared'));
@@ -97,7 +112,7 @@
     for (const el of controls) el.disabled=true;
     $('notice').textContent='Running selected models one at a time. You can stop without losing completed replies.';
     for (const k of keys) $(k+'-status').textContent='Queued';
-    if (document.activeElement===document.body) stopButton.focus({preventScroll:shared});
+    if (document.activeElement===document.body) stopButton.focus();
     try {
       const count=await compare.run(keys,field.value,(key,state)=>{
         if (state.error) failed.add(key);
@@ -125,6 +140,7 @@
       running=null;
       actions();
       for (const el of controls) el.disabled=false;
+      updateExample();
       if (restore) (retry?retryButton:origin).focus();
     }
   }
@@ -147,6 +163,7 @@
       $(m.key+'-variant').textContent='';
     }
     $('shared').value='';
+    updateExample();
     $('notice').textContent='Conversations cleared. Model selection and reflection notes are unchanged.';
     $('shared').focus();
   };

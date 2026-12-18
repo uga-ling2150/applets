@@ -50,3 +50,5 @@
 #live-title { font-size: clamp(1.35rem, 4vw, 1.8rem); }
 #live-round { font-size: 1.15rem; margin-top: 1rem; }
 #live-context, #live-status, #live-prompt { font-size: 1rem; margin: .5rem 0; }
+
+.trp-transcript:focus-visible { outline: 3px solid #06588b; outline-offset: 3px; }

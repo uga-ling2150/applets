@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,800;1,400&family=Merriweather+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../style.css?v=9a-a11y1">
-  <link rel="stylesheet" href="9a/applet.css?v=20261217-2">
+  <link rel="stylesheet" href="9a/applet.css?v=20261218-4">
 </head>
 <body class="page--responsive-cards">
 <a class="skip-link" href="#main">Skip to activity</a>
@@ -27,11 +27,12 @@
       <li><strong>Compare</strong> your timing with other listeners’ choices or with the next speaker’s entry in the original recording.</li>
     </ul>
     <h4 class="uga-accent">Background</h4>
-    <p>A TRP is a point where a turn could be complete and someone else could start speaking. One turn can have several such points, even if the speaker continues without pausing.</p>
+    <p>When could you start talking? A <strong>transition relevance place (TRP)</strong> is a moment when the speaker’s turn sounds complete enough for someone else to join in.</p>
+    <p>Imagine hearing “Shall we meet today … or tomorrow?” You might be ready to answer after <em>today</em>. The speaker keeps going. One turn can have more than one possible ending.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol id="entry-guide">
       <li>In class, open the link your teacher shared. If your teacher asks you to use the current classroom, choose it below.</li>
-      <li>For individual work, choose independent practice to play the five excerpts on your device.</li>
+      <li>Working alone? Choose <strong>Independent listening practice</strong>. You will hear five short clips. No microphone is needed.</li>
     </ol>
     <ol id="live-guide" hidden>
       <li>Listen to the classroom speakers. Keep this page open until your choice is saved.</li>
@@ -39,9 +40,9 @@
       <li>When your teacher shares the class comparison, see how your timing compares with others.</li>
     </ol>
     <ol id="practice-guide" hidden>
-      <li>Choose <strong>Start listening</strong>. While the recording plays, press <strong>I would start speaking now</strong> once. You can also use Space or Enter when the button has focus.</li>
-      <li>After playback, review the waveform and transcript. If you missed your chance, replay the recording or move on without a choice. A saved choice stays fixed during replay.</li>
-      <li>After all five recordings, select <strong>See my results</strong>. Compare your choices with the next speakers’ entries and download your results if you wish.</li>
+      <li>Choose <strong>Start listening</strong>. As soon as you feel ready to reply, press <strong>I would start speaking now</strong>. With the button focused, Space or Enter also works.</li>
+      <li>After the clip, check the words and the sound wave. What made you ready to speak? You can replay a missed clip. Your first choice stays fixed.</li>
+      <li>After five clips, choose <strong>See my results</strong>. Compare your timing with the next speaker’s. There is no single correct time.</li>
     </ol>
     <ol id="teacher-guide" hidden>
       <li>Sign in, prepare a recording and share the student link. Play the audio through the classroom speakers.</li>
@@ -85,8 +86,8 @@
       <div id="visual-support" hidden><svg id="wave" class="trp-wave" viewBox="0 0 960 80" preserveAspectRatio="none" aria-hidden="true"></svg>
       <progress id="play-progress" value="0" max="1" aria-label="Playback progress"></progress>
       <p id="play-clock" class="trp-clock" aria-live="off">0:00</p>
-      <div id="running-transcript" class="trp-transcript" role="group" aria-label="Recording transcript">The transcript will appear after playback.</div>
-      <p class="field-hint">The transcript follows the AMI word annotation; its timing is approximate.</p></div>
+      <div id="running-transcript" tabindex="0" class="trp-transcript" role="group" aria-label="Recording transcript">The transcript will appear after playback.</div>
+      <p class="field-hint">The wave shows changes in sound level. The word timings are approximate. Focus the transcript and use the arrow keys to scroll.</p></div>
       <div class="btn-row trp-actions">
         <button id="start" class="btn-uga" type="button">Start listening</button>
         <button id="mark" class="btn-uga trp-mark" type="button" disabled>I would start speaking now</button>
@@ -99,10 +100,11 @@
 
     <section id="results" aria-labelledby="results-title" hidden>
       <h3 id="results-title" tabindex="-1">Your timing choices</h3>
-      <p>A click records when you decided you could start. It does not measure when speech would actually begin. Negative offsets below mean before the annotated end of the current speaker's turn; positive offsets mean after it. They are not measured gaps or overlaps between speakers.</p>
-      <div class="trp-table-wrap" role="region" aria-label="Your choices table; scroll horizontally to see all columns" tabindex="0"><table class="trp-table"><caption>Your choices and the original recording</caption><thead><tr><th scope="col">Recording</th><th scope="col">Your click relative to annotated end</th><th scope="col">Next speaker's onset in original recording</th></tr></thead><tbody id="result-rows"></tbody></table></div>
+      <p>Use the end of the speaker’s last word as zero. The second column shows when you clicked. The third shows when the next person actually spoke in the full recording.</p>
+      <p><strong>Example.</strong> If you click at 4.80 seconds and the word ends at 5.00, your offset is 4.80 − 5.00 = −0.20 seconds. You felt ready 0.20 seconds early. A positive offset means you waited past the end.</p>
+      <div class="trp-table-wrap" role="region" aria-label="Your choices table; scroll horizontally to see all columns" tabindex="0"><table class="trp-table"><caption>Your choices and the original recording</caption><thead><tr><th scope="col">Recording</th><th scope="col">Your click relative to the last word’s end</th><th scope="col">Next speaker’s start relative to that same end</th></tr></thead><tbody id="result-rows"></tbody></table></div>
       <h4>Your click positions</h4><div id="individual-chart" class="trp-bars"></div>
-      <p class="field-hint">The original excerpts stop before the next speaker. The observed gap column uses the uncut AMI recording. Five selected excerpts cannot represent the English language as a whole.</p>
+      <p class="field-hint">Each clip stops before the next person speaks. A click records your judgment. It cannot tell us whether your voice would have overlapped the speaker’s.</p>
       <div class="trp-research"><h4>Compare with English conversation</h4><p>In Levinson and Torreira's analysis of the English Switchboard telephone corpus, <strong>30.1%</strong> of floor transfers involved speakers talking at the same time; the remaining <strong>69.9%</strong> involved a gap. Their paper shows the full <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2015.00731/full#F2" target="_blank" rel="noopener noreferrer">distribution of actual floor-transfer offsets</a> in 100 ms bins. These are speech onsets in conversations, whereas the chart above contains interface clicks relative to selected AMI turn endings. Compare the shape and timing questions in discussion, but do not treat the percentages or bins as equivalent measures.</p></div>
       <div class="btn-row"><button id="download" class="btn-uga-outline" type="button">Download my choices (JSON)</button><button id="restart" class="btn-reset" type="button">Start a new attempt</button></div>
     </section>
