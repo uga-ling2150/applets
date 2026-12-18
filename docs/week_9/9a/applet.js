@@ -15,13 +15,20 @@
   const audio = $('clip-audio');
   let state = load(STORAGE);
   let imported = groupTools ? load(GROUP) : [];
-  let playing = false;
+  let phase = 'ready';
+  let storageAvailable = true;
   let visibleCount = -1;
   let playhead, marker;
   const svgNS = 'http://www.w3.org/2000/svg';
 
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-  function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be unavailable */ } }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  }
+  function saveAttempt() {
+    storageAvailable = save(STORAGE, state);
+    $('practice-storage').hidden = storageAvailable;
+  }
   function newId() {
     if (crypto.randomUUID) return crypto.randomUUID();
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
@@ -35,10 +42,10 @@
   function duration(t) { return `0:${Math.floor(t).toString().padStart(2, '0')}`; }
   function transcriptText(clip) { return clip.words.map(word => word.text).join(' '); }
   function wordCount(clip, t) { return clip.words.filter(word => word.start <= t).length; }
-  function renderWords() {
+  function renderWords(time) {
     const clip = clips[state.index];
     if (!clip) return;
-    const count = wordCount(clip, audio.currentTime);
+    const count = wordCount(clip, time);
     if (count === visibleCount) return;
     visibleCount = count;
     const target = $('running-transcript');
@@ -48,6 +55,7 @@
       const span = document.createElement('span');
       span.className = 'trp-word' + (i === count - 1 ? ' current' : '');
       span.textContent = word.text;
+      if (i) target.append(' ');
       target.append(span);
     });
     target.scrollTop = target.scrollHeight;
@@ -85,19 +93,20 @@
   function renderRound() {
     if (state.index >= clips.length) return renderResults();
     const clip = clips[state.index];
+    phase = 'ready';
     audio.pause();
     audio.src = clip.file;
     audio.load();
-    playing = false;
+    $('listening-support').open = false;
     visibleCount = -1;
     $('round-title').textContent = `Recording ${state.index + 1} of ${clips.length}`;
     $('round-context').textContent = clip.title;
     $('visual-support').hidden = true;
     $('round-status').textContent = 'Ready to listen.';
-    $('mark-status').textContent = '';
+    $('mark-status').textContent = hasChoice() ? 'Your choice stays fixed during replay.' : '';
     $('audio-error').textContent = '';
     $('full-transcript').textContent = transcriptText(clip);
-    $('start').textContent = 'Start listening';
+    $('start').textContent = hasChoice() ? 'Replay recording' : 'Start listening';
     $('start').disabled = false;
     $('mark').disabled = true;
     $('next').hidden = true;
@@ -106,70 +115,129 @@
     $('play-progress').max = clip.duration;
     $('play-clock').textContent = `0:00 / ${duration(clip.duration)}`;
     renderWave(clip);
-    renderWords();
+    renderWords(0);
+    if (state.reviewed === state.index) showReview(false);
   }
+  function hasChoice() { return state.marks[state.index] !== null; }
   function updatePlayback() {
     if (state.index >= clips.length) return;
     const clip = clips[state.index];
-    $('play-progress').value = Math.min(audio.currentTime, clip.duration);
-    $('play-clock').textContent = `${duration(audio.currentTime)} / ${duration(clip.duration)}`;
-    updateWave(clip, audio.currentTime);
-    renderWords();
+    const time = phase === 'review' ? clip.duration : audio.currentTime;
+    $('play-progress').value = Math.min(time, clip.duration);
+    $('play-clock').textContent = `${duration(time)} / ${duration(clip.duration)}`;
+    updateWave(clip, time);
+    renderWords(time);
   }
-  $('start').addEventListener('click', async () => {
-    if (state.index >= clips.length) return;
-    $('visual-support').hidden = true;
-    audio.currentTime = 0;
-    visibleCount = -1;
-    $('audio-error').textContent = '';
-    $('start').disabled = true;
-    $('next').hidden = true;
-    $('round-status').textContent = 'Playing. Choose a possible entry point.';
-    try {
-      await audio.play();
-      playing = true;
-      $('mark').disabled = state.marks[state.index] !== null;
-      $('mark').focus();
-    } catch {
-      playing = false;
-      $('start').disabled = false;
-      $('round-status').textContent = 'Playback did not start.';
-      $('audio-error').textContent = 'Check your audio connection, then press Start listening again.';
-    }
-  });
-  $('mark').addEventListener('click', () => {
-    if (!playing || audio.paused || audio.ended || state.marks[state.index] !== null) return;
-    state.marks[state.index] = Math.round(audio.currentTime * 100) / 100;
-    updateWave(clips[state.index], audio.currentTime);
-    save(STORAGE, state);
-    $('mark').disabled = true;
-    $('mark-status').textContent = 'Choice saved. Keep listening to the end.';
-  });
-  audio.addEventListener('timeupdate', updatePlayback);
-  audio.addEventListener('ended', () => {
-    playing = false;
+
+  // A fresh load of an already-finished clip must let the listener continue
+  // without playing it again. Keep the review state out of exported responses.
+  function showReview(focus) {
+    phase = 'review';
     $('mark').disabled = true;
     $('start').disabled = false;
     $('start').textContent = 'Replay recording';
     $('next').hidden = false;
     $('visual-support').hidden = false;
+    updatePlayback();
     $('round-status').textContent = 'Recording ended.';
-    $('mark-status').textContent = state.marks[state.index] === null ?
+    $('mark-status').textContent = !hasChoice() ?
       'No choice recorded. You can replay and mark once, or continue without a mark.' :
-      'Your choice is saved. Continue when ready.';
-    $('next').focus();
+      storageAvailable ? 'Your choice is saved. Continue when ready.' :
+      'Your choice is recorded in this tab. Continue when ready.';
+    if (focus) $('next').focus();
+  }
+  function playbackError() {
+    if (state.index >= clips.length) return;
+    const retrying = phase === 'loading' || phase === 'playing';
+    if (state.reviewed === state.index) showReview(false);
+    else {
+      phase = 'error';
+      $('mark').disabled = true;
+      $('start').disabled = false;
+      $('start').textContent = 'Retry recording';
+      $('round-status').textContent = 'Playback unavailable.';
+    }
+    $('audio-error').textContent = 'The recording could not play. Check your connection and try again.';
+    if (retrying) $('start').focus();
+  }
+  $('start').addEventListener('click', async () => {
+    if (state.index >= clips.length) return;
+    const resume = phase === 'paused' && !audio.error;
+    const retry = phase === 'error' || audio.error;
+    const index = state.index;
+    phase = 'loading';
+    $('visual-support').hidden = true;
+    $('audio-error').textContent = '';
+    $('start').disabled = true;
+    $('next').hidden = true;
+    $('round-status').textContent = 'Loading recording…';
+    $('mark-status').textContent = hasChoice() ? 'Your choice stays fixed during replay.' : '';
+    try {
+      // Retrying a failed media resource requires a new request, not just play().
+      if (retry) audio.load();
+      if (!resume) audio.currentTime = 0;
+      await audio.play();
+    } catch {
+      if (state.index === index && phase === 'loading') playbackError();
+    }
   });
-  audio.addEventListener('error', () => {
-    playing = false;
+  audio.addEventListener('playing', () => {
+    if (audio.paused || audio.ended || state.index >= clips.length) return;
+    phase = 'playing';
+    $('start').disabled = true;
+    $('mark').disabled = hasChoice();
+    $('round-status').textContent = hasChoice() ?
+      'Replaying the recording.' : 'Playing. Choose a possible entry point.';
+    if (!hasChoice()) $('mark').focus();
+  });
+  audio.addEventListener('waiting', () => {
+    if (phase !== 'playing' || audio.ended || audio.paused) return;
+    phase = 'loading';
+    $('mark').disabled = true;
+    $('round-status').textContent = 'Buffering. Wait for playback to resume.';
+  });
+  // System audio interruptions on phones otherwise leave both actions unusable.
+  audio.addEventListener('pause', () => {
+    if (!audio.paused || audio.ended || audio.error ||
+        (phase !== 'playing' && phase !== 'loading')) return;
+    phase = 'paused';
     $('mark').disabled = true;
     $('start').disabled = false;
-    $('audio-error').textContent = 'The recording could not load. Check the connection and try again.';
+    $('start').textContent = 'Resume listening';
+    $('round-status').textContent = 'Playback paused. Resume when ready.';
+    $('start').focus();
   });
+  $('mark').addEventListener('keydown', event => {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+  });
+  $('mark').addEventListener('click', () => {
+    if (phase !== 'playing' || audio.paused || audio.ended || hasChoice()) return;
+    state.marks[state.index] = Math.round(audio.currentTime * 100) / 100;
+    updateWave(clips[state.index], audio.currentTime);
+    saveAttempt();
+    $('mark').disabled = true;
+    $('round-status').textContent = 'Playing.';
+    $('mark-status').textContent = storageAvailable ? 'Choice saved. Keep listening to the end.' :
+      'Choice recorded in this tab. Keep listening to the end.';
+  });
+  audio.addEventListener('timeupdate', updatePlayback);
+  audio.addEventListener('ended', () => {
+    if (!audio.ended || state.index >= clips.length) return;
+    state.reviewed = state.index;
+    saveAttempt();
+    showReview(true);
+  });
+  audio.addEventListener('error', playbackError);
   $('next').addEventListener('click', () => {
-    if (!audio.ended) return;
+    if (phase !== 'review') return;
     state.index++;
-    save(STORAGE, state);
-    if (state.index === clips.length) renderResults(); else renderRound();
+    delete state.reviewed;
+    saveAttempt();
+    if (state.index === clips.length) renderResults();
+    else {
+      renderRound();
+      $('round-title').focus();
+    }
   });
 
   function offsetText(value) {
@@ -207,15 +275,14 @@
     version: core.VERSION, id: state.id, marks: state.marks
   }));
   $('restart').addEventListener('click', () => {
-    state = fresh(); save(STORAGE, state);
+    state = fresh(); saveAttempt();
     $('results').hidden = true; $('play-panel').hidden = false; renderRound();
     $('round-title').focus();
   });
   function renderGroup() {
     if (!groupTools) return;
-    const submissions = [...imported];
-    if (state.index === clips.length && !submissions.some(item => item.id === state.id)) submissions.push(state);
-    chart($('group-chart'), submissions);
+    // A teacher's previous practice attempt is not a class participant.
+    chart($('group-chart'), imported);
   }
   if (state.index === clips.length) renderResults(); else renderRound();
   if (!groupTools) return;
@@ -229,13 +296,16 @@
         imported.push(item); accepted++;
       } catch { rejected++; }
     }
-    save(GROUP, imported); renderGroup();
-    $('import-status').textContent = `${accepted} file${accepted === 1 ? '' : 's'} imported, ${rejected} rejected or already present.`;
+    const stored = save(GROUP, imported); renderGroup();
+    $('import-status').textContent = `${accepted} file${accepted === 1 ? '' : 's'} imported, ${rejected} rejected or already present.` +
+      (stored ? '' : ' Storage unavailable. Imported files are available in this tab only.');
     event.target.value = '';
   });
   $('clear-group').addEventListener('click', () => {
-    imported = []; save(GROUP, imported); renderGroup();
-    $('import-status').textContent = 'Imported group files cleared.';
+    imported = [];
+    const stored = save(GROUP, imported); renderGroup();
+    $('import-status').textContent = stored ? 'Imported group files cleared.' :
+      'Files cleared in this tab. Browser storage could not be updated.';
   });
   renderGroup();
 })();

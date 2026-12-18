@@ -76,6 +76,7 @@
 
   <section id="practice-panel" class="app-wrapper" aria-labelledby="applet-title" hidden>
     <div class="hero"><div class="hero-text"><h2 id="applet-title">When would you <span>take the floor?</span></h2><p>Listen for a possible place to begin your turn.</p></div></div>
+    <p id="practice-storage" class="error-text" role="alert" hidden>Browser storage is unavailable. Keep this tab open and download your choices when you finish.</p>
     <div id="play-panel">
       <h3 id="round-title" tabindex="-1">Recording 1 of 5</h3>
       <p id="round-context" class="trp-context"></p>
@@ -93,7 +94,7 @@
       </div>
       <p id="mark-status" role="status"></p>
       <p id="audio-error" class="error-text" role="alert"></p>
-      <details class="glossary-box"><summary>Listening support</summary><p>Use headphones if possible. The recording can be replayed after it ends. If you need the entire transcript before making a judgment, open it below; this changes the task, so note that when discussing your result.</p><p id="full-transcript"></p></details>
+      <details id="listening-support" class="glossary-box"><summary>Listening support</summary><p>Use headphones if possible. The recording can be replayed after it ends. If you need the entire transcript before making a judgment, open it below; this changes the task, so note that when discussing your result.</p><p id="full-transcript"></p></details>
     </div>
 
     <section id="results" aria-labelledby="results-title" hidden>
@@ -142,7 +143,7 @@
   </section>
 
   <section id="practice-tools" hidden class="trp-teacher" aria-label="Group tools"><details class="glossary-box" open><summary>For teachers: combine anonymous group choices</summary>
-    <p>Ask participants to download their JSON choices. Import up to 60 files from this activity version. Re-importing a file will not duplicate it. Files stay in this browser; no server receives them.</p>
+    <p>Ask participants to download their JSON choices. Import up to 60 files from this activity version. Only imported files count. Re-importing a file will not duplicate it. Files stay in this browser; no server receives them.</p>
     <div class="field"><label for="import">Import 9A choices (JSON, at most 1 MB per file)</label><input id="import" type="file" accept=".json,application/json" multiple></div>
     <p id="import-status" role="status"></p><div id="group-chart" class="trp-bars" aria-label="Group click positions"></div>
     <div class="btn-row"><button id="clear-group" class="btn-reset" type="button">Clear imported files</button></div>
@@ -153,5 +154,5 @@
 <footer class="source-card" aria-labelledby="sources-title"><h3 id="sources-title">Sources &amp; permissions</h3><p>Audio and word timestamps: <strong>AMI Meeting Corpus</strong>, AMI Project and contributors, from the <a href="https://groups.inf.ed.ac.uk/ami/download/" target="_blank" rel="noopener noreferrer">official archive</a>, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Research comparison: <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2015.00731/full" target="_blank" rel="noopener noreferrer">Levinson and Torreira (2015), Timing in turn-taking</a>.</p><details><summary>Clip details, changes and limitations</summary><ul><li>ES2003b: 1480.50–1487.27 s (speaker A), 1809.20–1821.70 s (B), 1966.70–1972.85 s (B).</li><li>IS1005c: 837.60–849.05 s (speaker B), 1882.60–1889.45 s (A).</li></ul><p>Changes: selected continuous excerpts from meeting headset mixes, amplified each excerpt, applied a 20 ms edge fade and cut before the next speaker's annotated onset. Word times were shifted to excerpt start. No synthetic speech or time stretching. Manual word boundaries and turn endings are approximate; these selected excerpts are teaching examples, not a validated experiment or answer key. The AMI contributors do not endorse this activity.</p><p>Practice choices and imported group files stay in your browser. Downloads contain anonymous click times, not names or voices. Independent practice and imported files stay on this browser. Classroom mode saves anonymous click times, transcript-use and late-join flags with the existing course service for up to 30 days. No names, voices or written reflections are collected. A browser participant is not a verified student identity. Network/device latency is not calibrated; these are classroom judgments, not measured speech gaps or overlaps.</p></details></footer>
 <noscript><p>Enable JavaScript to play and mark the recordings.</p></noscript>
 <script src="../reflection-notes.js" defer></script>
-<script src="9a/data.js?v=20261217-1"></script><script src="9a/core.js?v=20261217-2"></script><script src="9a/charts.js?v=20261217-1"></script><script src="9a/applet.js?v=20261217-2" defer></script><script src="../week_7/7a/live-clock.js"></script><script src="9a/live.js?v=20261218-2" defer></script>
+<script src="9a/data.js?v=20261217-1"></script><script src="9a/core.js?v=20261217-2"></script><script src="9a/charts.js?v=20261217-1"></script><script src="9a/applet.js?v=20261218-3" defer></script><script src="../week_7/7a/live-clock.js"></script><script src="9a/live.js?v=20261218-2" defer></script>
 </body></html>
