@@ -45,3 +45,38 @@ test('empty, oversized and conflicting actions are rejected before inference',as
   resume({content:'done'});
   assert.equal(await r,1);
 });
+test('stop keeps completed replies, drops a late answer, and skips queued models',async()=>{
+  const request=new AbortController();
+  let finish,announce;
+  const entered=new Promise(resolve=>{announce=resolve});
+  const events=[],seen=[];
+  const app=session(async(m,msgs,show,signal)=>{
+    seen.push([m.key,msgs.length]);
+    if(m.key==='qwen' && signal===request.signal) {
+      announce();
+      const output=await new Promise(resolve=>{finish=resolve});
+      show('stale progress');
+      return output;
+    }
+    return {content:'done'};
+  });
+  const first=app.run(['smol','qwen','gemma'],'first',(k,s)=>events.push([k,s]),request.signal);
+  await entered;
+  request.abort();
+  assert.equal(await first,1);
+  assert.equal(await app.run(['qwen','gemma'],'first',noop),2);
+  finish({content:'late'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(events.map(([k])=>k),['smol']);
+  await app.run(['smol','qwen','gemma'],'next',noop);
+  assert.deepEqual(seen,[['smol',1],['qwen',1],['qwen',1],['gemma',1],['smol',3],['qwen',3],['gemma',3]]);
+});
+test('a cancelled request never starts a model and does not lock the next turn',async()=>{
+  let count=0;
+  const app=session(async()=>{count++;return {content:'ok'}});
+  const request=new AbortController();
+  request.abort();
+  assert.equal(await app.run(['smol'],'first',noop,request.signal),0);
+  assert.equal(count,0);
+  assert.equal(await app.run(['smol'],'fresh',noop),1);
+});

@@ -22,7 +22,7 @@
   function session(generate) {
     const histories = new Map();
     let busy = false;
-    async function run(keys,raw,onState) {
+    async function run(keys,raw,onState,signal) {
       if (busy) throw new Error('Wait for the current round to finish.');
       if (!keys.length) throw new Error('Select at least one model.');
       if (!raw.trim()) throw new Error('Type a prompt first.');
@@ -35,15 +35,32 @@
       try {
         // Limit peak GPU memory. Do not time other models' load time or waits in the queue.
         for (const model of selected) {
+          if (signal?.aborted) break;
           const key=model.key, old=histories.get(key)||[];
           const messages=[...old,prompt];
           let reply;
+          let cancel;
           try {
-            reply=await generate(model,messages,message=>onState(key,{message}));
+            // An import or model download may still be pending when the student stops.
+            const output=generate(model,messages,message=>{
+              if (!signal?.aborted) onState(key,{message});
+            },signal);
+            if (signal) {
+              const stopped=new Promise(resolve=>{
+                cancel=resolve;
+                signal.addEventListener('abort',cancel,{once:true});
+                if (signal.aborted) resolve();
+              });
+              reply=await Promise.race([output,stopped]);
+              if (signal.aborted) break;
+            } else reply=await output;
             if (!reply.content || !reply.content.trim()) throw new Error('No text was returned. Try a shorter prompt.');
           } catch(err) {
+            if (signal?.aborted) break;
             onState(key,{error:err.message||'Generation failed. Try again.'});
             continue;
+          } finally {
+            if (cancel) signal.removeEventListener('abort',cancel);
           }
           histories.set(key,[...messages,{role:'assistant',content:reply.content}]);
           ok++;

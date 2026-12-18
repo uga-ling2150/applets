@@ -31,7 +31,7 @@
     <p>Prompts run on your device in a WebGPU browser over HTTPS or localhost. Each model can take hundreds of megabytes to download the first time you use it. If memory is limited, start with SmolLM2. Gemma 3 also needs shader-f16 support.</p>
     <h4 class="uga-accent">Instructions</h4>
     <ol>
-      <li>Select the models you want to compare. Enter a shared prompt and choose <strong>Send to selected models</strong>. The models answer one at a time.</li>
+      <li>Select the models you want to compare. Enter a shared prompt and choose <strong>Send to selected models</strong>. The models answer one at a time. You can stop a round and retry just the models that did not finish.</li>
       <li>Check the answers against a source you trust. Ask a follow-up that refers to something you said earlier. Use the prompt under each model to explore different topics or ask different questions.</li>
       <li>Compare the replies and generation times. Choose <strong>Clear all conversations</strong> before testing a new prompt with a fresh history. Reloading also clears the conversations.</li>
     </ol>
@@ -61,6 +61,10 @@
     <div class="btn-row">
       <button type="button" class="btn-uga" id="shared-send">Send to selected models</button>
       <button type="button" class="btn-uga-outline" id="reset">Clear all conversations</button>
+    </div>
+    <div id="round-actions" class="btn-row" hidden>
+      <button type="button" class="btn-uga-outline" id="stop-round" hidden>Stop this round</button>
+      <button type="button" class="btn-uga-outline" id="retry-models" hidden>Retry unfinished models</button>
     </div>
     <p role="status" id="notice">Models run one at a time. Generation time excludes downloads and time in the queue.</p>
     <p>Each model sees only its own conversation. Its individual send button works even when its checkbox is clear.</p>
@@ -133,7 +137,7 @@
   <p>Based on the <a href="https://alive-tricky-business.anvil.app/">original Anvil comparison</a>. This version uses <a href="https://webllm.mlc.ai/">WebLLM</a> with a 128-token reply limit. Model cards describe the source models. The exact runtime version appears below each response. See the <a href="https://ai.google.dev/gemma/terms">Gemma terms of use</a>.</p>
 </footer>
 <script defer src="../reflection-notes.js"></script>
-<script defer src="model-comparison/core.js"></script>
-<script defer src="model-comparison/applet.js"></script>
+<script defer src="model-comparison/core.js?v=20261218-2"></script>
+<script defer src="model-comparison/applet.js?v=20261218-2"></script>
 </body>
 </html>
