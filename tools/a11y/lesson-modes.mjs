@@ -107,11 +107,42 @@ try {
     assert.ok(!await shown('#teacher-entry'));
     assert.ok(!await shown('#practice-tools'));
   }
+  // A rate-limited exchange cannot be replayed. Keep waiting through refresh,
+  // then offer a fresh sign-in without making any automatic OAuth request.
+  await page.clock.install();
+  await page.evaluate(() => sessionStorage.setItem('9a-return-search', '?mode=teacher&recording=4'));
+  await page.goto(classroom + '#teacher-error=limited&retry-after=90');
+  assert.equal(page.url(), classroom + '?mode=teacher&recording=4');
+  await checkOrder('live-teacher-tools', 'mode-links');
+  assert.match(await page.textContent('#live-error'), /limited sign-ins.*local time/);
+  assert.ok(await page.isDisabled('#live-login button'));
+  assert.ok(!await shown('#live-signin'));
+  await page.clock.fastForward(65000);
+  await page.reload();
+  assert.ok(await page.isDisabled('#live-login button'));
+  await page.clock.fastForward(26000);
+  assert.ok(await shown('#live-signin'));
+  assert.match(await page.textContent('#live-error'), /try again now/);
+  assert.deepEqual(await page.evaluate(() => window.requests), []);
+  await page.evaluate(() => sessionStorage.removeItem('9a-github-retry'));
+  await page.goto(classroom + '#teacher-error=limited&retry-after=999999999');
+  await page.clock.fastForward(59000);
+  assert.ok(await page.isDisabled('#live-login button'));
+  await page.clock.fastForward(2000);
+  assert.ok(await shown('#live-signin'));
+  await page.evaluate(() => sessionStorage.setItem('9a-return-search', '?mode=teacher'));
+  await page.goto(classroom + '#teacher-error=limited');
+  await page.clock.fastForward(65000);
+  assert.ok(await page.isDisabled('#live-login button'));
+  await page.clock.fastForward(56000);
+  assert.ok(await shown('#live-signin'));
+  assert.deepEqual(await page.evaluate(() => window.requests), []);
   // The handoff must load a verified teacher session, not just change the hash.
   await page.evaluate(() => sessionStorage.setItem('9a-return-search', '?room=ABCDEFGH'));
   await page.goto(classroom + '#teacher-signin=offline');
   await page.waitForSelector('#live-prepare:enabled');
   assert.equal(await page.textContent('#live-identity'), 'Teacher: test');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('9a-github-retry')), null);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'teacher-entry');
   assert.equal(new URL(page.url()).hash, '');
   await checkOrder('live-panel', 'live-teacher-tools', 'mode-links');

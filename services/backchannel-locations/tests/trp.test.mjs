@@ -160,6 +160,52 @@ test('9A never repeats a failed exchange, and logs only known reasons', async t 
   assert.equal(s.logs().length,cases.length);
 });
 
+test('9A exchange 429 no_token sends only a validated wait, never raw headers, and does not retry', async t => {
+  const now = Date.UTC(2026,11,30,17,30,0,250);
+  t.mock.method(Date, 'now', () => now);
+  const s = oauthHarness(t);
+  const after = seconds => new Date(now+seconds*1000).toUTCString();
+  const reset = {'x-ratelimit-remaining':'0','x-ratelimit-reset':String(Math.floor(now/1000)+58)};
+  const cases = [
+    [{'retry-after':'12'},12],
+    [{'retry-after':after(47)},47],
+    [reset,58],
+    [{...reset,'retry-after':'13'},58],
+    [{...reset,'retry-after':after(90)},90],
+    [{...reset,'retry-after':'private-value'},58],
+    [{...reset,'x-ratelimit-remaining':'1'},0],
+    [{...reset,'x-ratelimit-reset':'12&extra=private'},0],
+    [{'retry-after':after(-20)},0],
+    [{'retry-after':'0'},0],
+    [{'retry-after':'1.5'},0],
+    [{'retry-after':'-4'},0],
+    [{'retry-after':'2027-01-01'},0],
+    [{'retry-after':'99999999999999999999'},0],
+    [{'retry-after':'77&code=private'},0],
+    [{},0]
+  ];
+  for (const [headers, seconds] of cases) {
+    const a = await s.begin();
+    s.github.mock.mockImplementationOnce(async () => Response.json(
+      {message:'private upstream details'}, {status:429,headers}
+    ));
+    const result = await a.callback(a.pair,'code=private-code');
+    assert.equal(result.headers.get('location'),trpPage+'#teacher-error=limited'+(seconds?'&retry-after='+seconds:''));
+  }
+  assert.deepEqual(s.methods(),cases.map(()=> 'POST'));
+  assert.deepEqual(s.logs(),cases.map(()=> ['classroom-auth 9a exchange 429 no_token']));
+});
+
+test('7A retains the original rate limit redirect without a wait parameter', async t => {
+  const s = oauthHarness(t), a = await s.begin('7a');
+  s.github.mock.mockImplementationOnce(async () => Response.json(
+    {}, {status:429,headers:{'retry-after':'60'}}
+  ));
+  assert.equal((await a.callback()).headers.get('location'),backchannelPage+'#teacher-error=signin');
+  assert.deepEqual(s.methods(),['POST']);
+  assert.deepEqual(s.logs(),[['classroom-auth 7a exchange 429 no_token']]);
+});
+
 test('9A retries only the profile GET after a transient 503 and completes sign-in', async t => {
   const s = oauthHarness(t), a = await s.begin();
   s.github.mock.mockImplementationOnce(async () => new Response('private upstream details',{status:503}),1);
@@ -172,7 +218,9 @@ test('9A retries only the profile GET after a transient 503 and completes sign-i
 test('9A does not retry limited or unauthorized profile responses, or teachers outside the allowlist', async t => {
   const s = oauthHarness(t);
   const cases = [
-    [503,{'retry-after':'5'},'limited','rate_limit_exceeded'],
+    [503,{'retry-after':'5'},'limited&retry-after=5','rate_limit_exceeded'],
+    [429,{'retry-after':'19'},'limited&retry-after=19','rate_limit_exceeded'],
+    [429,{'retry-after':'private header'},'limited','rate_limit_exceeded'],
     [403,{'x-ratelimit-remaining':'0'},'limited','rate_limit_exceeded'],
     [429,{},'limited','rate_limit_exceeded'],
     [401,{},'profile','profile_failed'],

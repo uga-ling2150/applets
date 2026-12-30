@@ -7,6 +7,7 @@
   const fragment = new URLSearchParams(location.hash.slice(1));
   const handoff = fragment.get('teacher-signin'), authError = fragment.get('teacher-error');
   let token = '';
+  const retryKey = '9a-github-retry';
   function guide(name) {
     for (const kind of ['entry', 'live', 'practice', 'teacher']) $(kind + '-guide').hidden = kind !== name;
     $('mode-links').hidden = name === 'entry';
@@ -22,7 +23,7 @@
       $('live-signin').href = '?mode=teacher#live-teacher-tools';
       text('live-signin', 'Open teacher tools');
       text('live-login-info', 'Return to your classroom to prepare a recording or share the link.');
-    }
+    } else showGitHubWait();
   }
   try { token = sessionStorage.getItem('7a-teacher-session') || ''; } catch {}
   $('live-signin').onclick = event => {
@@ -66,9 +67,10 @@
   // restore classroom parameters, never a return URL or the OAuth fragment.
   function returnToTeacher() {
     const target = new URLSearchParams({mode: 'teacher'});
-    let previous = params;
+    let previous = params, requested = false;
     try {
       const saved = sessionStorage.getItem('9a-return-search');
+      requested = saved !== null;
       if (saved) previous = new URLSearchParams(saved);
       sessionStorage.removeItem('9a-return-search');
     } catch {}
@@ -76,13 +78,13 @@
       if (previous.has(name)) target.set(name, previous.get(name));
     }
     history.replaceState(null, '', location.pathname + '?' + target);
+    return requested;
   }
   function signInError(reason) {
     const messages = {
       unauthorized: 'This GitHub account is not authorized as a teacher. Switch to your approved GitHub account and try again.',
       configuration: 'The classroom service needs its GitHub settings checked. Contact the course team before trying again.',
       busy: 'Too many sign-in attempts. Wait 10 minutes before signing in again.',
-      limited: 'GitHub has temporarily limited sign-ins. Please wait before trying again.',
       denied: 'GitHub authorization was cancelled. Sign in again when you are ready.',
       expired: 'That sign-in has expired or was already used. Start a new sign-in below.',
       cookie: 'This browser could not match the sign-in request. Allow cookies for the classroom service and try again in this tab.',
@@ -93,6 +95,45 @@
       handoff: 'Your one-time sign-in link expired or was interrupted. Sign in again below.'
     };
     return Object.hasOwn(messages, reason) ? messages[reason] : 'The classroom could not finish signing you in. Try signing in again below.';
+  }
+  // A rate-limited OAuth code must not be replayed. Keep only timing data
+  // in this tab and let the teacher start a fresh request when it is time.
+  function showGitHubWait(limited = false, requested = false) {
+    let previous;
+    try { previous = JSON.parse(sessionStorage.getItem(retryKey)); } catch {}
+    const now = Date.now();
+    let until = previous?.until;
+    if (limited) {
+      // An unsolicited URL must not be able to lock a tab for an arbitrary time.
+      const hint = requested && fragment.get('retry-after');
+      const seconds = /^\d{1,10}$/.test(hint) ? Number(hint) : 0;
+      const recent = requested && previous?.until > now - 600000;
+      const fallback = recent ? Math.min(900, previous.delay * 2) : 60;
+      const delay = seconds || fallback;
+      until = Math.max(previous?.until || 0, now + delay * 1000);
+      try { sessionStorage.setItem(retryKey, JSON.stringify({ until, delay })); } catch {}
+    }
+    if (!Number.isSafeInteger(until) || until <= now) return;
+
+    const login = $('live-signin'), waiting = document.createElement('button');
+    waiting.type = 'button';
+    waiting.className = login.className;
+    waiting.disabled = true;
+    waiting.textContent = 'Sign in with GitHub · Please wait';
+    waiting.setAttribute('aria-describedby', 'live-error');
+    login.replaceWith(waiting);
+    const time = new Date(Math.ceil(until / 1000) * 1000);
+    const when = time.toDateString() === new Date(now).toDateString()
+      ? time.toLocaleTimeString() : time.toLocaleString();
+    text('live-error', 'GitHub has temporarily limited sign-ins. Keep this tab open. You can try again at ' + when + ' (your local time).');
+    // One announcement on recovery, no repeated screen-reader countdown.
+    function checkTime() {
+      const remaining = until - Date.now();
+      if (remaining > 0) return setTimeout(checkTime, Math.min(remaining, 60000));
+      waiting.replaceWith(login);
+      text('live-error', 'You can try again now. Choose Sign in with GitHub to start a new sign-in.');
+    }
+    checkTime();
   }
   function showSignIn() {
     guide('teacher');
@@ -664,8 +705,9 @@
 
   async function init() {
     if (handoff || authError) {
-      returnToTeacher();
+      const requested = returnToTeacher();
       showSignIn();
+      if (authError === 'limited') return showGitHubWait(true, requested);
       if (authError) return fail(signInError(authError));
       $('live-signin').hidden = true;
       const intro = $('live-login-info').textContent;
@@ -674,6 +716,7 @@
         const d = await api('/api/teacher/exchange', 'POST', { handoff }, false);
         try {
           sessionStorage.setItem('7a-teacher-session', d.token);
+          sessionStorage.removeItem(retryKey);
           // A fragment-only navigation would leave the handoff screen running.
           // Reload the clean teacher URL, then focus the tools after verification.
           history.replaceState(null, '', location.pathname + location.search + '#live-teacher-tools');
@@ -686,7 +729,10 @@
       text('live-login-info', intro);
       return;
     }
-    if (mode === 'teacher' && !token) return showSignIn();
+    if (mode === 'teacher' && !token) {
+      showSignIn();
+      return showGitHubWait();
+    }
     for (const c of clips) $('live-clip').append(new Option(c.title, c.id));
     if (token && mode !== 'live') {
       try {

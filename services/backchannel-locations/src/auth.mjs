@@ -25,6 +25,19 @@ const trpState=/^9a-(\d{13})-[0-9a-f-]{72}$/;
 // for 7A and for callbacks already in flight when this change is deployed.
 const cookieName=state=>trpState.test(state)?'__Host-9a-oauth-'+state.slice(-36):'__Host-7a-oauth';
 const cookieAttrs='; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=';
+// Return only whole seconds. Never forward upstream header text into the URL.
+function retrySeconds(headers){
+ const now=Date.now(),retry=headers.get('retry-after')||'';
+ const seconds=value=>/^\d{1,10}$/.test(value)?Number(value):0;
+ let delay=seconds(retry);
+ // Date.parse also accepts unrelated strings. Require a real HTTP date.
+ if(retry.length===29){
+  const date=new Date(retry);
+  if(date.toUTCString()===retry)delay=Math.ceil((date.getTime()-now)/1000);
+ }
+ const reset=headers.get('x-ratelimit-remaining')==='0'?seconds(headers.get('x-ratelimit-reset')):0;
+ return Math.max(0,delay,Math.ceil((reset*1000-now)/1000));
+}
 export async function oauth(r,env,auth){
  const url=new URL(r.url),callback=url.origin+'/api/teacher/callback';
  const starting=url.pathname.endsWith('/start');
@@ -61,9 +74,10 @@ export async function oauth(r,env,auth){
  // Never log URLs, headers, identifiers, codes, tokens or GitHub response bodies.
  let stage='exchange';
  const log=(status,reason)=>console.warn(`classroom-auth ${activity} ${stage} ${status} ${reason}`);
- const failure=(status,reason,kind=stage)=>{
+ const failure=(status,reason,kind=stage,headers)=>{
   log(status,reason);
-  return redirect('teacher-error='+(activity==='9a'?kind:'signin'),clear);
+  const wait=activity==='9a'&&kind==='limited'?retrySeconds(headers):0;
+  return redirect('teacher-error='+(activity==='9a'?kind:'signin')+(wait?'&retry-after='+wait:''),clear);
  };
  const knownErrors=new Set(['incorrect_client_credentials','redirect_uri_mismatch','bad_verification_code','unverified_user_email','incorrect_code_verifier','pkce_verification_failed','invalid_grant','rate_limit_exceeded']);
  const limited=res=>res.status===429||res.headers.has('retry-after')||res.headers.get('x-ratelimit-remaining')==='0';
@@ -78,7 +92,7 @@ export async function oauth(r,env,auth){
   const value=await response.json().catch(()=>null);
   if(!response.ok||!value?.access_token){
    const reason=!value?'invalid_response':knownErrors.has(value.error)?value.error:'no_token';
-   if(limited(response)||reason==='rate_limit_exceeded')return failure(response.status,reason,'limited');
+   if(limited(response)||reason==='rate_limit_exceeded')return failure(response.status,reason,'limited',response.headers);
    if(['incorrect_client_credentials','redirect_uri_mismatch'].includes(reason))return failure(response.status,reason,'configuration');
    return failure(response.status,reason);
   }
@@ -96,7 +110,7 @@ export async function oauth(r,env,auth){
    profile=await getProfile();
   }
   if(!profile)return failure(0,'exception');
-  if(!profile.ok)return limited(profile)?failure(profile.status,'rate_limit_exceeded','limited'):failure(profile.status,'profile_failed');
+  if(!profile.ok)return limited(profile)?failure(profile.status,'rate_limit_exceeded','limited',profile.headers):failure(profile.status,'profile_failed');
   const user=await profile.json();
   if(!Number.isSafeInteger(user?.id)||!user?.login)return failure(profile.status,'invalid_profile');
   stage='session';

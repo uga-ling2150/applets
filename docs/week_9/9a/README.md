@@ -47,3 +47,10 @@ Open [the teacher entry](https://uga-ling2150.github.io/applets/week_9/9A_turn_t
 If sign-in fails, read the message above the button. A blocked cookie, expired attempt or cancelled authorization requires a new sign-in. Wait 10 minutes after the classroom's own attempt limit. A GitHub configuration failure needs the service owner. If the teacher name is already visible and the room fails to load, reconnect first. The copy confirmation is next to the copy button. If the browser blocks clipboard access, copy the selected link with Command+C or Ctrl+C.
 
 The Worker binds each pending 9A attempt to its own short-lived browser cookie. PKCE, a single-use state, an allowlisted GitHub ID and a one-time handoff are still required. Only transient profile reads may be retried once. Never replay the code exchange. The shared 7A login retains its existing cookie. Worker warnings prefixed with `classroom-auth` contain an activity, stage, status and fixed reason. Use a live tail with a message filter and inspect only the redacted warnings. Do not save or share raw callback URLs, request headers or authentication parameters.
+
+When GitHub temporarily limits 9A sign-ins, keep the same tab open. The page
+shows a local retry time and a disabled sign-in control. It uses the provider's
+wait time when available. Otherwise it starts at one minute and backs off on
+consecutive limits. A refresh preserves the wait in that tab. Once the link
+returns, choose **Sign in with GitHub** to start a new authorization. No code
+is resubmitted. The classroom's own ten-minute attempt limit is separate.
