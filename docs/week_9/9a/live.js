@@ -41,6 +41,38 @@
     set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
   };
   function text(id, value) { if ($(id).textContent !== value) $(id).textContent = value; }
+  // Keep the teacher entry on refresh, including after a failed redirect. Only
+  // restore classroom parameters, never a return URL or the OAuth fragment.
+  function returnToTeacher() {
+    const target = new URLSearchParams({mode: 'teacher'});
+    let previous = params;
+    try {
+      const saved = sessionStorage.getItem('9a-return-search');
+      if (saved) previous = new URLSearchParams(saved);
+      sessionStorage.removeItem('9a-return-search');
+    } catch {}
+    for (const name of ['room', 'recording', 'session']) {
+      if (previous.has(name)) target.set(name, previous.get(name));
+    }
+    history.replaceState(null, '', location.pathname + '?' + target);
+  }
+  function signInError(reason) {
+    const messages = {
+      unauthorized: 'This GitHub account is not authorized as a teacher. Switch to your approved GitHub account and try again.',
+      configuration: 'The classroom service needs its GitHub settings checked. Contact the course team before trying again.',
+      busy: 'Too many sign-in attempts. Wait 10 minutes before signing in again.',
+      limited: 'GitHub has temporarily limited sign-ins. Please wait before trying again.',
+      denied: 'GitHub authorization was cancelled. Sign in again when you are ready.',
+      expired: 'That sign-in has expired or was already used. Start a new sign-in below.',
+      cookie: 'This browser could not match the sign-in request. Allow cookies for the classroom service and try again in this tab.',
+      exchange: 'The classroom service could not complete the exchange with GitHub. Start a new sign-in below.',
+      profile: 'The classroom service could not read your GitHub profile. Wait a moment, then sign in again.',
+      session: 'Your GitHub account was verified, but the classroom session could not start. Sign in again below.',
+      storage: 'Allow session storage for this site, then sign in again in this tab.',
+      handoff: 'Your one-time sign-in link expired or was interrupted. Sign in again below.'
+    };
+    return Object.hasOwn(messages, reason) ? messages[reason] : 'The classroom could not finish signing you in. Try signing in again below.';
+  }
   function showSignIn() {
     guide('teacher');
     $('live-panel').hidden = true;
@@ -49,7 +81,7 @@
     $('live-teacher-details').open = true;
     $('live-login').hidden = false;
     $('live-login').prepend($('live-error'));
-    $('live-lesson').after($('live-teacher-tools'));
+    $('live-lesson').before($('live-teacher-tools'));
   }
   function fail(message) {
     text('live-error', message);
@@ -76,7 +108,8 @@
     const headers = { 'Content-Type': 'application/json' };
     if (auth && token) headers.Authorization = 'Bearer ' + token;
     if (key) headers['X-Participant-Key'] = key;
-    const abort = new AbortController(), timeout = setTimeout(() => abort.abort(), 5000);
+    const timeoutMs = route.startsWith('/api/teacher/') ? 12000 : 5000;
+    const abort = new AbortController(), timeout = setTimeout(() => abort.abort(), timeoutMs);
     const before = performance.now();
     try {
       const response = await fetch(API + route, {
@@ -171,7 +204,11 @@
       text('live-link-label', multiRecording ? 'Student link for all recordings' : 'Student link for this recording');
       text('live-retention', 'Download classroom records by ' + new Date(d.expiresAt).toLocaleDateString() + '.');
       const link = studentURL();
-      if ($('live-link').value !== link) $('live-link').value = link;
+      if ($('live-link').value !== link) {
+        $('live-link').value = link;
+        text('live-copy-status', '');
+      }
+      $('live-link').placeholder = link ? '' : 'Prepare a recording to get its student link.';
       $('live-copy').disabled = !link;
       if (d.sessions) {
         const history = $('live-history'), signature = JSON.stringify(d.sessions);
@@ -513,10 +550,24 @@
     poll();
   };
   $('live-copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(studentURL()); text('live-audio-status', 'Student link copied.'); }
-    catch { $('live-link').focus(); $('live-link').select(); text('live-audio-status', 'Link selected. Copy it using your keyboard.'); }
+    const link = studentURL();
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      if (link === studentURL()) text('live-copy-status', 'Student link copied. Paste it in your class chat.');
+    } catch {
+      $('live-link').focus();
+      $('live-link').select();
+      text('live-copy-status', 'Link selected. Press Command+C on Mac or Ctrl+C on Windows to copy it.');
+    }
   };
-  $('live-signin').onclick = () => { try { sessionStorage.setItem('9a-return-search', location.search); } catch {} };
+  $('live-signin').onclick = event => {
+    try { sessionStorage.setItem('9a-return-search', location.search); }
+    catch {
+      event.preventDefault();
+      fail(signInError('storage'));
+    }
+  };
   $('live-logout').onclick = async () => {
     clearTimeout(countdown);
     audio.pause();
@@ -577,22 +628,23 @@
   });
 
   async function init() {
-    if (handoff) {
+    if (handoff || authError) {
+      returnToTeacher();
       showSignIn();
-      history.replaceState(null, '', location.pathname + location.search);
-      const d = await api('/api/teacher/exchange', 'POST', { handoff }, false);
+      if (authError) return fail(signInError(authError));
+      $('live-signin').hidden = true;
+      text('live-login-info', 'Finishing your sign-in…');
       try {
-        sessionStorage.setItem('7a-teacher-session', d.token);
-        const search = sessionStorage.getItem('9a-return-search') || '';
-        sessionStorage.removeItem('9a-return-search');
-        location.replace(location.pathname + search);
-      } catch { fail('Allow session storage and sign in again.'); }
-      return;
-    }
-    if (authError) {
-      history.replaceState(null, '', location.pathname + location.search);
-      showSignIn();
-      fail(authError === 'unauthorized' ? 'This GitHub account is not authorized as a teacher.' : 'Teacher sign-in was not completed. Try again.');
+        const d = await api('/api/teacher/exchange', 'POST', { handoff }, false);
+        try {
+          sessionStorage.setItem('7a-teacher-session', d.token);
+          return location.replace(location.pathname + location.search);
+        } catch { fail(signInError('storage')); }
+      } catch (error) {
+        fail(signInError(error.status === 401 ? 'handoff' : 'session'));
+      }
+      $('live-signin').hidden = false;
+      text('live-login-info', 'Use your authorized GitHub teacher account to lead a classroom session.');
       return;
     }
     if (mode === 'teacher' && !token) return showSignIn();
@@ -605,6 +657,7 @@
         text('live-identity', 'Teacher: ' + d.username);
       } catch (e) {
         showSignIn();
+        if (token) return fail('We could not check your teacher session. Refresh this tab to reconnect, or sign in again below.');
         throw e;
       }
     }
@@ -618,10 +671,15 @@
     $('live-student').hidden = $('live-prompt').hidden = $('live-personal').hidden = $('live-login').hidden = teacher;
     if (teacher) {
       $('live-teacher-details').open = true;
-      $('live-panel').after($('live-teacher-tools'));
+      $('live-panel').before($('live-teacher-tools'));
     }
     if (requested && !/^[A-Z2-9]{8}$/.test(requested)) throw Error('Use the classroom link provided by your teacher.');
-    room = requested || (await api('/api/current?clipId=' + encodeURIComponent(clip.id), 'GET', null, false)).code;
+    try {
+      room = requested || (await api('/api/current?clipId=' + encodeURIComponent(clip.id), 'GET', null, false)).code;
+    } catch (error) {
+      if (teacher) throw Error('You are signed in. The room did not load. Choose Reconnect below to load the student link.');
+      throw error;
+    }
     if (!teacher) {
       readOnly = await window.TRPCore.responseLock(navigator, room);
       if (readOnly) {

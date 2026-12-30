@@ -94,18 +94,146 @@ test('TRP accepts one click or no click, preserves retries, and protects unrelea
  const results=await(await s.call(base+'/live-results')).json();assert.equal(results.records.length,60);assert.equal(results.records[0].marks.length,0);
  assert.ok(results.records.every(r=>!Object.hasOwn(r,'submittedAt')));
 });
-test('9A OAuth returns only to the allowlisted page and retains PKCE and single-use state',async()=>{
- const s=setup();Object.assign(s.env,{GITHUB_CLIENT_ID:'test',GITHUB_CLIENT_SECRET:'test'});
- const response=await s.call('/teacher/start?activity=9a');const target=new URL(response.headers.get('location')),state=target.searchParams.get('state');
- assert.equal(target.searchParams.get('code_challenge_method'),'S256');assert.equal(target.searchParams.get('scope'),null);
- const original=globalThis.fetch;globalThis.fetch=async url=>String(url).includes('access_token')?Response.json({access_token:'fake'}):Response.json({id:43101723,login:'teacher-test'});
- try {
-  const result=await s.call('/teacher/callback?state='+state+'&code=test','GET',null,{Cookie:'__Host-7a-oauth='+state});
-  assert.match(result.headers.get('location'),/^https:\/\/uga-ling2150\.github\.io\/applets\/week_9\/9A_turn_taking_trps\.html#teacher-signin=/);
-  const again=await s.call('/teacher/callback?state='+state+'&code=test','GET',null,{Cookie:'__Host-7a-oauth='+state});assert.match(again.headers.get('location'),/teacher-error=signin$/);
-  const other=await s.call('/teacher/start?activity=https://example.com');const state2=new URL(other.headers.get('location')).searchParams.get('state');
-  const returned=await s.call('/teacher/callback?state='+state2+'&code=test','GET',null,{Cookie:'__Host-7a-oauth='+state2});assert.ok(returned.headers.get('location').includes('/week_7/7A_backchannel_locations.html'));
- }finally{globalThis.fetch=original;}
+const trpPage = 'https://uga-ling2150.github.io/applets/week_9/9A_turn_taking_trps.html';
+const backchannelPage = 'https://uga-ling2150.github.io/applets/week_7/7A_backchannel_locations.html';
+function oauthHarness(t) {
+  const s = setup();
+  const warnings = t.mock.method(console, 'warn', () => {});
+  Object.assign(s.env,{GITHUB_CLIENT_ID:'test',GITHUB_CLIENT_SECRET:'test'});
+  const github = t.mock.method(globalThis, 'fetch', async url => {
+    if (url === 'https://github.com/login/oauth/access_token') return Response.json({access_token:'fake'});
+    if (url === 'https://api.github.com/user') return Response.json({id:43101723,login:'teacher-test'});
+    throw Error('Unexpected request');
+  });
+  async function begin(activity = '9a') {
+    const response = await s.call('/teacher/start?activity='+encodeURIComponent(activity));
+    const target = new URL(response.headers.get('location'));
+    const state = target.searchParams.get('state');
+    const cookie = response.headers.get('set-cookie');
+    assert.equal(target.searchParams.get('code_challenge_method'),'S256');
+    assert.equal(target.searchParams.get('redirect_uri'),'https://test/api/teacher/callback');
+    assert.equal(target.searchParams.get('scope'),null);
+    assert.ok(cookie.endsWith('; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600'));
+    const pair = cookie.split(';')[0];
+    return {pair, state, name:pair.split('=')[0], callback:(cookies=pair, query='code=test') =>
+      s.call('/teacher/callback?state='+state+'&'+query,'GET',null,{Cookie:cookies})};
+  }
+  const logs = () => warnings.mock.calls.map(c => c.arguments);
+  const methods = () => github.mock.calls.map(c => c.arguments[1]?.method || 'GET');
+  return {...s, begin, github, logs, methods};
+}
+
+test('9A never repeats a failed exchange, and logs only known reasons', async t => {
+  const s = oauthHarness(t);
+  const cases = [
+    [503, 'private upstream text', 'exchange', 'no_token'],
+    [200, 'bad_verification_code', 'exchange', 'bad_verification_code'],
+    [200, 'redirect_uri_mismatch', 'configuration', 'redirect_uri_mismatch'],
+    [429, 'rate_limit_exceeded', 'limited', 'rate_limit_exceeded']
+  ];
+  for (const [status,error,kind,reason] of cases) {
+    const a = await s.begin();
+    s.github.mock.mockImplementationOnce(async () => Response.json(
+      {error, error_description:'private body', login:'private user'}, {status}
+    ));
+    const failed = await a.callback(a.pair,'code=private-code');
+    assert.equal(failed.headers.get('location'),trpPage+'#teacher-error='+kind);
+    assert.equal((await a.callback()).headers.get('location'),trpPage+'#teacher-error=expired');
+    assert.deepEqual(s.logs().at(-1),['classroom-auth 9a exchange '+status+' '+reason]);
+  }
+  assert.deepEqual(s.methods(), cases.map(()=>'POST'));
+  assert.equal(s.logs().length,cases.length);
+});
+
+test('9A retries only the profile GET after a transient 503 and completes sign-in', async t => {
+  const s = oauthHarness(t), a = await s.begin();
+  s.github.mock.mockImplementationOnce(async () => new Response('private upstream details',{status:503}),1);
+  const result = await a.callback();
+  assert.ok(result.headers.get('location').startsWith(trpPage+'#teacher-signin='));
+  assert.deepEqual(s.methods(),['POST','GET','GET']);
+  assert.deepEqual(s.logs(),[['classroom-auth 9a profile 503 retry']]);
+});
+
+test('9A does not retry limited or unauthorized profile responses, or teachers outside the allowlist', async t => {
+  const s = oauthHarness(t);
+  const cases = [
+    [503,{'retry-after':'5'},'limited','rate_limit_exceeded'],
+    [403,{'x-ratelimit-remaining':'0'},'limited','rate_limit_exceeded'],
+    [429,{},'limited','rate_limit_exceeded'],
+    [401,{},'profile','profile_failed'],
+    [403,{},'profile','profile_failed'],
+    [200,{},'unauthorized',null]
+  ];
+  const expected = [];
+  for (const [status,headers,kind,reason] of cases) {
+    const a = await s.begin(), first = s.github.mock.callCount();
+    s.github.mock.mockImplementationOnce(async () => Response.json(
+      {id:999, login:'private user', message:'private message'}, {status,headers}
+    ),first+1);
+    assert.equal((await a.callback()).headers.get('location'),trpPage+'#teacher-error='+kind);
+    assert.deepEqual(s.methods().slice(first),['POST','GET']);
+    if (reason) expected.push(['classroom-auth 9a profile '+status+' '+reason]);
+    assert.deepEqual(s.logs(),expected);
+  }
+});
+
+test('9A and 7A can sign in concurrently, with independent 9A attempts and single-use states',async t=>{
+  const s = oauthHarness(t);
+  const first = await s.begin(), other = await s.begin('https://example.com'), last = await s.begin();
+  assert.equal(other.name, '__Host-7a-oauth');
+  assert.equal(new Set([first.name, other.name, last.name]).size, 3);
+  const jar = new Map([first,other,last].map(a=>[a.name,a.pair]));
+  for(const a of [first,last,other]){
+    const result = await a.callback([...jar.values()].join('; '));
+    const page = a===other ? backchannelPage : trpPage;
+    assert.ok(result.headers.get('location').startsWith(page+'#teacher-signin='));
+    const clear = result.headers.get('set-cookie');
+    assert.equal(clear,a.name+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+    jar.delete(a.name);
+  }
+  const again = await first.callback();
+  assert.equal(again.headers.get('location'),trpPage+'#teacher-error=expired');
+  assert.equal(s.github.mock.callCount(),6);
+});
+
+test('missing or swapped 9A cookies preserve the pending login, and cancellation clears only its cookie',async t=>{
+  const s = oauthHarness(t);
+  const a = await s.begin(), b = await s.begin();
+  for(const cookies of ['',b.pair,a.name+'='+b.state,'__Host-7a-oauth='+a.state]){
+    const result = await a.callback(cookies);
+    assert.equal(result.headers.get('location'),trpPage+'#teacher-error=cookie');
+    assert.equal(result.headers.get('set-cookie'),null);
+  }
+  const denied = await a.callback(b.pair+'; '+a.pair,'error=access_denied&activity=7a');
+  assert.equal(denied.headers.get('location'),trpPage+'#teacher-error=denied');
+  assert.ok(denied.headers.get('set-cookie').startsWith(a.name+'=;'));
+  assert.equal((await a.callback()).headers.get('location'),trpPage+'#teacher-error=expired');
+  assert.equal(s.github.mock.callCount(),0);
+  assert.ok((await b.callback()).headers.get('location').startsWith(trpPage+'#teacher-signin='));
+});
+
+test('expired 9A sign-in returns to 9A with or without a retained browser cookie',async t=>{
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const s = oauthHarness(t), a = await s.begin(), b = await s.begin();
+  now += 600001;
+  for(const result of [await a.callback(),await b.callback('')]){
+    assert.equal(result.headers.get('location'),trpPage+'#teacher-error=expired');
+  }
+  assert.equal(s.github.mock.callCount(),0);
+});
+
+test('9A keeps the shared 20-start quota and configuration errors on its fixed page',async t=>{
+  const now = Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const s = oauthHarness(t);
+  const a = await s.begin();
+  for(let i=1;i<20;i++)await s.begin(i%2?'7a':'9a');
+  const busy = await s.call('/teacher/start?activity=9a');
+  assert.equal(busy.headers.get('location'),trpPage+'#teacher-error=busy');
+  delete s.env.GITHUB_CLIENT_ID;
+  assert.equal((await a.callback()).headers.get('location'),trpPage+'#teacher-error=configuration');
+  assert.equal(s.github.mock.callCount(),0);
 });
 
 test('9A keeps one room, separates successive clips, and accepts a delayed retry for the correct recording', async t => {
