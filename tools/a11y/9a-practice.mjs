@@ -53,12 +53,19 @@ try {
   const first = (await marks())[0];
   assert.ok(first > 0);
   await page.reload();
-  assert.match(await page.locator('#mark-status').textContent(), /fixed/);
+  const feedback = await page.locator('#mark-status').textContent();
+  assert.ok(feedback.includes(first.toFixed(2) + ' seconds'));
+  assert.match(feedback, /first click/);
   await speedUp();
   await start.press('Enter');
   await page.waitForFunction(() => document.querySelector('#clip-audio').currentTime > 0.25);
   assert.ok(await mark.isDisabled());
   await next.waitFor();
+  assert.equal(await active(), 'next');
+  assert.ok(await next.evaluate(el => {
+    const style = getComputedStyle(el);
+    return style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) >= 3;
+  }));
   await page.reload();
   assert.ok(await next.isVisible());
   assert.equal((await marks())[0], first);
@@ -73,6 +80,11 @@ try {
     await whenPlaying();
     if (i !== 4) await page.keyboard.press('Enter');
     await next.waitFor();
+    if (i === 4) {
+      assert.equal(await active(), 'start');
+      assert.match(await page.locator('#mark-status').textContent(), /Replay recording/);
+      assert.ok(await mark.isDisabled());
+    }
     await next.press('Enter');
   }
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);

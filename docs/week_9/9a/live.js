@@ -14,6 +14,7 @@
   }
   if (mode === 'practice') {
     guide('practice');
+    $('live-lesson').before($('practice-panel'));
     return;
   }
   try { token = sessionStorage.getItem('7a-teacher-session') || ''; } catch {}
@@ -22,6 +23,7 @@
   const direct = params.has('room') || params.has('recording') || params.has('session');
   if (!handoff && !authError && !direct && mode !== 'live' && mode !== 'teacher' && (!token || mode === 'options')) {
     guide('entry');
+    $('live-lesson').before($('listening-options'));
     $('listening-options').hidden = false;
     return;
   }
@@ -65,7 +67,7 @@
       denied: 'GitHub authorization was cancelled. Sign in again when you are ready.',
       expired: 'That sign-in has expired or was already used. Start a new sign-in below.',
       cookie: 'This browser could not match the sign-in request. Allow cookies for the classroom service and try again in this tab.',
-      exchange: 'The classroom service could not complete the exchange with GitHub. Start a new sign-in below.',
+      exchange: 'We couldn’t finish signing you in with GitHub. Click Sign in with GitHub below to try again.',
       profile: 'The classroom service could not read your GitHub profile. Wait a moment, then sign in again.',
       session: 'Your GitHub account was verified, but the classroom session could not start. Sign in again below.',
       storage: 'Allow session storage for this site, then sign in again in this tab.',
@@ -85,7 +87,7 @@
   }
   function fail(message) {
     text('live-error', message);
-    $('live-retry').hidden = !message || stopped;
+    $('live-retry').hidden = !message || stopped || $('live-panel').hidden;
   }
   const stamp = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   const path = (action, session) => '/api/rooms/' + room + '/' + action +
@@ -153,6 +155,14 @@
     return task;
   }
 
+  function loadAudio() {
+    ready = false;
+    $('live-audio-retry').hidden = true;
+    text('live-audio-status', 'Loading the recording…');
+    audio.preload = 'auto';
+    audio.src = clip.file;
+    audio.load();
+  }
   function setClip(selected) {
     clip = selected;
     text('live-context', clip.title);
@@ -162,12 +172,7 @@
     const line = document.createElement('li');
     line.textContent = clip.words.map(w => w.text).join(' ');
     $('live-transcript').replaceChildren(line);
-    if (teacher) {
-      ready = false;
-      text('live-audio-status', 'Loading teacher audio…');
-      audio.src = clip.file;
-      audio.load();
-    }
+    if (teacher) loadAudio();
   }
   function accept(d) {
     if (d.serverTime < lastStateTime) return;
@@ -185,6 +190,7 @@
       $('live-comparison').hidden = true;
       $('live-chart').replaceChildren();
       text('live-save-status', '');
+      text('live-copy-status', '');
       setClip(selected);
       // Only the next recording inherits the suggested window for legacy sessions.
       const responseWindow = $('live-window');
@@ -248,12 +254,12 @@
       status === 'countdown' ? 'Starting in ' + Math.max(0, Math.ceil((state.startAt - clock.now(performance.now())) / 1000)) + '…' :
       ({ ready: 'Ready to listen', paused: 'Playback paused', ended: 'Recording complete', cancelled: 'Recording cancelled' })[status];
     text('live-round', round);
-    let message = !state ? 'Keep this page open for the first recording.' :
-      listening ? 'Choose when you would start speaking.' :
+    let message = !state ? 'You’re in the right place. The button will turn on when your teacher plays a recording.' :
+      listening ? 'Ready to speak? Click once, or press Space or Enter on the button.' :
       ({
-        ready: 'Your teacher will start the recording.',
-        countdown: 'Listen to the classroom speakers.',
-        paused: 'Wait for the recording to resume.',
+        ready: 'You’re in. Wait for the audio, then click once when you’d start talking.',
+        countdown: 'Almost there. The button will turn on when the audio starts.',
+        paused: 'Your teacher paused the recording. Wait for it to start again.',
         ended: followsRoom ? 'Stay here for the next recording.' : 'This recording is finished. Open the next link your teacher shares.',
         cancelled: followsRoom ? 'This recording will not count. Stay here for the next one.' : 'This recording will not count. Open the next link your teacher shares.'
       })[status];
@@ -261,7 +267,8 @@
       const canPrepare = !pinned && !busy && (!state || finished);
       $('live-clip').disabled = $('live-prepare').disabled = !canPrepare;
       $('live-window').disabled = !multiRecording || !canPrepare;
-      text('live-prepare', multiRecording && state ? 'Prepare next recording' : 'Prepare recording');
+      text('live-prepare', multiRecording && finished ? 'Prepare next recording' : 'Prepare recording');
+      text('prepare-status', status === 'ready' ? 'Ready to listen. Now copy the student link in step 2.' : '');
       const playing = ['running', 'countdown'].includes(status);
       $('live-start').disabled = busy || !ready || !state || status === 'ended' || finished ||
         (playing && clock.now(performance.now()) - state.heartbeatAt < 5000);
@@ -274,20 +281,29 @@
       const t = state ? clock.position(state, performance.now(), clip.duration) : 0;
       text('live-clock', stamp(t) + ' / ' + stamp(clip.duration));
       $('live-progress').value = t;
-      text('live-counts', state ? state.joined + ' joined, ' + state.submitted + ' submitted for this recording.' : 'No recording prepared yet.');
-      if (!state) message = 'Prepare a recording, share the link, then start when students join.';
-      else if (status === 'cancelled') message = 'Recording cancelled. Its choices will not count.';
-      else if (waiting) message = 'Waiting for final choices…';
-      else if (status === 'running') message = 'Playing through this computer’s speakers.';
-      else if (status === 'ready') message = multiRecording
-        ? 'Start when students have joined. The same link works for every recording.'
-        : 'Share this recording’s link and start when students have joined.';
-      else if (closed(state)) message = state.released ? 'Class comparison shared.' : 'Share the comparison when submissions arrive.';
+      text('live-counts', state ? state.joined + ' joined, ' + state.submitted + ' submitted for this recording.' : '');
+      if (!state) message = 'Choose a clip in step 1, then select Prepare recording.';
+      else if (pinned && finished) message = 'You’re looking at an earlier recording. Choose Current classroom below to lead another round.';
+      else if (status === 'cancelled') message = 'You cancelled this round. Choose another recording in step 1 when you’re ready.';
+      else if (waiting) message = 'Waiting for final choices… Give everyone a moment to submit.';
+      else if (status === 'running') message = 'The class is listening. Keep this tab visible so the audio keeps playing.';
+      else if (status === 'countdown') message = 'The recording will start in a moment. Stay on this tab.';
+      else if (status === 'paused') message = 'Playback paused. Keep this tab visible and choose ' + $('live-start').textContent + ' to continue.';
+      else if (status === 'ready') message = state.joined
+        ? 'Students are here. Choose Start class listening when everyone’s ready.'
+        : 'Use Copy student link in step 2, then watch the joined count here.';
+      else if (closed(state)) message = state.released
+        ? 'Your class can see the comparison now. Go back to step 1 for another round.'
+        : 'Check the submitted count, then choose Share classroom comparison.';
     } else if (readOnly) message = readOnly;
-    else if (listening) {
-      if (record?.marks.length) message = 'Choice recorded. Keep listening.';
-      else if (!usable) message = 'Synchronizing with the teacher…';
-    }
+    else if (connectionError) message = 'We lost the connection. Keep this tab open while we reconnect.';
+    else if (closed(state)) {
+      const next = state.released ? 'Choose View classroom comparison to see the group’s timing.' : message;
+      message = (record && !record.marks.length ? 'Time’s up. No click this round. ' : '') + next;
+    } else if (record?.marks.length && status !== 'cancelled') {
+      message = 'You clicked at ' + record.marks[0].toFixed(2) + ' seconds. We keep your first click. Stay here until you see “Submitted.”';
+    } else if (listening && !usable) message = 'We’re matching your timing to the recording. Wait for the button to turn on.';
+    else if (waiting) message = 'The audio just ended. You can still click now.';
     text('live-status', message);
   }
 
@@ -426,7 +442,9 @@
     if (!controlling || !state) return Promise.resolve();
     const sampleAt = clock.now(performance.now());
     const position = status === 'ended' ? clip.duration : Math.min(audio.currentTime, clip.duration);
-    return control({ action: 'anchor', status, position, sampleAt }).catch(e => {
+    return control({ action: 'anchor', status, position, sampleAt }).then(() => {
+      if (status !== 'running') controlling = false;
+    }).catch(e => {
       stopPlayback();
       fail(e.message + ' Playback paused. Reconnect before resuming.');
       render();
@@ -443,12 +461,13 @@
       if (state?.id !== d.session.id) return;
       controlling = true;
       audio.currentTime = d.session.position;
+      if (document.hidden) return await anchor('paused');
       clearTimeout(countdown);
       countdown = setTimeout(async () => {
         try { await audio.play(); }
         catch {
           await anchor('paused').catch(() => {});
-          fail('Audio did not start. Press Start class listening to try again.');
+          fail('The audio didn’t start. Keep this tab open and try the playback button again.');
         }
       }, Math.max(0, d.session.startAt - clock.now(performance.now())));
     } catch (e) { fail(e.message); }
@@ -457,12 +476,13 @@
   function showResults(records, shared) {
     $('live-comparison').hidden = false;
     text('live-comparison-title', shared ? 'Classroom comparison' : 'Your timing choice');
+    const delta = shared ? null : window.TRPCore.offset(records[0].marks[0] ?? null, clip);
     const note = shared
       ? records.filter(r => r.exposed).length + ' opened the transcript. ' +
         records.filter(r => r.late).length + ' joined after playback began.'
-      : records[0].marks.length
-        ? 'Your offset from the annotated turn end was ' + window.TRPCore.offset(records[0].marks[0], clip).toFixed(3) + ' seconds.'
-        : 'No choice recorded for this excerpt.';
+      : delta === null ? 'You didn’t click during this round.'
+      : delta === 0 ? 'You clicked just as the speaker finished the last word.'
+      : 'You clicked ' + Math.abs(delta).toFixed(3) + ' seconds ' + (delta < 0 ? 'before' : 'after') + ' the speaker finished the last word.';
     text('live-comparison-note', note);
     window.TRPCharts.render($('live-chart'), records.map(r => ({ marks: [r.marks[0] ?? null] })), [clip]);
   }
@@ -494,7 +514,7 @@
 
   $('live-mark').onclick = () => {
     const t = choiceTime();
-    if (t === null || $('live-mark').disabled) return;
+    if (t === null || $('live-mark').disabled) return render();
     record.marks.push(t);
     changed(record);
     save(record);
@@ -582,9 +602,10 @@
     const id = $('live-history').value;
     location.href = roomURL(id);
   };
-  audio.addEventListener('canplaythrough', () => {
+  $('live-audio-retry').onclick = loadAudio;
+  audio.addEventListener('canplay', () => {
     ready = true;
-    text('live-audio-status', 'Teacher audio loaded.');
+    text('live-audio-status', '');
     render();
   });
   audio.addEventListener('playing', () => anchor('running').catch(() => {}));
@@ -592,16 +613,18 @@
     if (!controlling || audio.ended) return;
     audio.pause();
     anchor('paused').catch(() => {});
-    text('live-audio-status', 'Audio buffered. Resume when ready.');
+    ready = false;
+    text('live-audio-status', 'The audio is catching up. Wait a moment before you resume.');
   });
   audio.addEventListener('ended', () => {
-    anchor('ended').then(() => { controlling = false; }).catch(() => {});
+    anchor('ended').catch(() => {});
   });
   audio.addEventListener('error', () => {
     ready = false;
     audio.pause();
     anchor('paused').catch(() => {});
-    text('live-audio-status', 'Audio could not load. Reload the page to retry.');
+    $('live-audio-retry').hidden = false;
+    text('live-audio-status', 'We couldn’t load this clip. Check your connection, then choose Reload audio.');
     render();
   });
   setInterval(() => {
@@ -633,6 +656,7 @@
       showSignIn();
       if (authError) return fail(signInError(authError));
       $('live-signin').hidden = true;
+      const intro = $('live-login-info').textContent;
       text('live-login-info', 'Finishing your sign-in…');
       try {
         const d = await api('/api/teacher/exchange', 'POST', { handoff }, false);
@@ -644,12 +668,12 @@
         fail(signInError(error.status === 401 ? 'handoff' : 'session'));
       }
       $('live-signin').hidden = false;
-      text('live-login-info', 'Use your authorized GitHub teacher account to lead a classroom session.');
+      text('live-login-info', intro);
       return;
     }
     if (mode === 'teacher' && !token) return showSignIn();
     for (const c of clips) $('live-clip').append(new Option(c.title, c.id));
-    if (token) {
+    if (token && mode !== 'live') {
       try {
         const d = await api('/api/teacher/session', 'GET', null, true);
         teacher = true;
@@ -672,12 +696,15 @@
     if (teacher) {
       $('live-teacher-details').open = true;
       $('live-panel').before($('live-teacher-tools'));
+      $('teacher-notices').append($('live-error'), $('live-retry'));
+      $('play-notices').append($('live-status'));
+      text('live-title', 'Recording and class results');
     }
     if (requested && !/^[A-Z2-9]{8}$/.test(requested)) throw Error('Use the classroom link provided by your teacher.');
     try {
       room = requested || (await api('/api/current?clipId=' + encodeURIComponent(clip.id), 'GET', null, false)).code;
     } catch (error) {
-      if (teacher) throw Error('You are signed in. The room did not load. Choose Reconnect below to load the student link.');
+      if (teacher) throw Error('You’re signed in, but we couldn’t open the classroom. Choose Reconnect and try again to get the student link.');
       throw error;
     }
     if (!teacher) {

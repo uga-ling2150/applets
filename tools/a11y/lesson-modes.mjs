@@ -61,6 +61,9 @@ try {
   await page.goto(classroom + '?mode=practice');
   await lesson();
   assert.ok(await shown('#practice-guide'));
+  assert.ok(await shown('#practice-panel a[href="?mode=teacher"]'));
+  assert.match(await page.textContent('#round-status'), /Start listening/);
+  assert.ok(await page.isDisabled('#mark'));
   assert.ok(await shown('#start'));
   assert.ok(!await shown('#practice-tools'));
   assert.ok(!await shown('#live-panel'));
@@ -70,6 +73,9 @@ try {
     await page.waitForFunction(() => window.requests.length > 0);
     assert.ok(await shown('#live-guide'));
     assert.ok(await shown('#live-mark'));
+    assert.ok(await page.isDisabled('#live-mark'));
+    await page.waitForFunction(() => document.querySelector('#live-status').textContent.includes('button will turn on'));
+    assert.equal(await page.getAttribute('#live-mark','aria-describedby'), 'live-status');
     assert.ok(!await shown('#practice-guide'));
     assert.ok(!await shown('#live-teacher-tools'));
     assert.ok(!await shown('#teacher-entry'));
@@ -81,6 +87,10 @@ try {
   await page.goto(classroom + '?room=ABCDEFGH&single');
   await page.waitForSelector('#live-prepare:enabled');
   assert.ok(await shown('#live-single-help'));
+  assert.deepEqual(await page.locator('#live-teacher .trp-step h2').allTextContents(),
+    ['1. Prepare a recording', '2. Share the student link', '3. Play for the class']);
+  assert.ok(await shown('#live-teacher #live-status'));
+  assert.ok(!await shown('#live-mark'));
   assert.ok(!await shown('#live-window'));
   assert.ok(await page.isDisabled('#live-window'));
   assert.ok(await page.isDisabled('#live-copy'));

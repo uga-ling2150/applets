@@ -112,8 +112,9 @@
     $('round-title').textContent = `Recording ${state.index + 1} of ${clips.length}`;
     $('round-context').textContent = clip.title;
     $('visual-support').hidden = true;
-    $('round-status').textContent = 'Ready to listen.';
-    $('mark-status').textContent = hasChoice() ? 'Your choice stays fixed during replay.' : '';
+    $('round-status').textContent = hasChoice() ? 'Want to hear it again?' :
+      'Choose Start listening first. When the clip plays, click once when you’d start talking.';
+    $('mark-status').textContent = hasChoice() ? choiceFeedback() : '';
     $('audio-error').textContent = '';
     $('full-transcript').textContent = transcriptText(clip);
     $('start').textContent = hasChoice() ? 'Replay recording' : 'Start listening';
@@ -129,6 +130,10 @@
     if (state.reviewed === state.index) showReview(false);
   }
   function hasChoice() { return state.marks[state.index] !== null; }
+  function choiceFeedback() {
+    const where = storageAvailable ? '' : ' Keep this tab open so you don’t lose your choice.';
+    return 'You clicked at ' + state.marks[state.index].toFixed(2) + ' seconds. Replaying won’t change your first click.' + where;
+  }
   function updatePlayback() {
     if (state.index >= clips.length) return;
     const clip = clips[state.index];
@@ -149,12 +154,10 @@
     $('next').hidden = false;
     $('visual-support').hidden = false;
     updatePlayback();
-    $('round-status').textContent = 'Recording ended.';
-    $('mark-status').textContent = !hasChoice() ?
-      'No choice recorded. You can replay and mark once, or continue without a mark.' :
-      storageAvailable ? 'Your choice is saved. Continue when ready.' :
-      'Your choice is recorded in this tab. Continue when ready.';
-    if (focus) $('next').focus();
+    $('round-status').textContent = hasChoice() ? 'What made you decide to jump in there?' : 'Missed your chance to click?';
+    $('mark-status').textContent = hasChoice() ? choiceFeedback() :
+      'Choose Replay recording and click while the clip plays. You can also move on without a click.';
+    if (focus) $(hasChoice() ? 'next' : 'start').focus();
   }
   function playbackError() {
     if (state.index >= clips.length) return;
@@ -181,7 +184,7 @@
     $('start').disabled = true;
     $('next').hidden = true;
     $('round-status').textContent = 'Loading recording…';
-    $('mark-status').textContent = hasChoice() ? 'Your choice stays fixed during replay.' : '';
+    $('mark-status').textContent = hasChoice() ? choiceFeedback() : '';
     try {
       // Retrying a failed media resource requires a new request, not just play().
       if (retry) audio.load();
@@ -197,14 +200,14 @@
     $('start').disabled = true;
     $('mark').disabled = hasChoice();
     $('round-status').textContent = hasChoice() ?
-      'Replaying the recording.' : 'Playing. Choose a possible entry point.';
+      'Listen again and see if you’d pick the same moment.' : 'Ready to reply? Click once, or press Space or Enter on the button.';
     if (!hasChoice()) $('mark').focus();
   });
   audio.addEventListener('waiting', () => {
     if (phase !== 'playing' || audio.ended || audio.paused) return;
     phase = 'loading';
     $('mark').disabled = true;
-    $('round-status').textContent = 'Buffering. Wait for playback to resume.';
+    $('round-status').textContent = 'The audio is catching up. You can click once it starts playing again.';
   });
   // System audio interruptions on phones otherwise leave both actions unusable.
   audio.addEventListener('pause', () => {
@@ -214,7 +217,7 @@
     $('mark').disabled = true;
     $('start').disabled = false;
     $('start').textContent = 'Resume listening';
-    $('round-status').textContent = 'Playback paused. Resume when ready.';
+    $('round-status').textContent = 'The clip paused. Choose Resume listening when you’re ready.';
     $('start').focus();
   });
   $('mark').addEventListener('keydown', event => {
@@ -226,9 +229,8 @@
     updateWave(clips[state.index], audio.currentTime);
     saveAttempt();
     $('mark').disabled = true;
-    $('round-status').textContent = 'Playing.';
-    $('mark-status').textContent = storageAvailable ? 'Choice saved. Keep listening to the end.' :
-      'Choice recorded in this tab. Keep listening to the end.';
+    $('round-status').textContent = 'Keep listening. Does the speaker keep going?';
+    $('mark-status').textContent = choiceFeedback();
   });
   audio.addEventListener('timeupdate', updatePlayback);
   audio.addEventListener('ended', () => {
@@ -252,8 +254,8 @@
 
   function offsetText(value) {
     if (value === null) return 'No mark';
-    if (value === 0) return 'At the annotated end';
-    return `${Math.abs(value).toFixed(2)} s ${value < 0 ? 'before' : 'after'} the annotated end`;
+    if (value === 0) return 'Right at the end of the last word';
+    return `${Math.abs(value).toFixed(2)} s ${value < 0 ? 'before' : 'after'} the end of the last word`;
   }
   function chart(target, submissions) {
     window.TRPCharts.render(target, submissions, clips);
@@ -267,7 +269,7 @@
     clips.forEach((clip, i) => {
       const tr = document.createElement('tr');
       [ `${i + 1}. ${clip.title}`, offsetText(core.offset(state.marks[i], clip)),
-        `${(clip.nextOnset - clip.turnEnd).toFixed(2)} s after annotated end` ].forEach(value => {
+        `${(clip.nextOnset - clip.turnEnd).toFixed(2)} s after the last word` ].forEach(value => {
         const td = document.createElement('td'); td.textContent = value; tr.append(td);
       });
       rows.append(tr);

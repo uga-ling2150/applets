@@ -21,7 +21,7 @@
       section.className = 'trp-distribution';
       section.append(element('h4', clips.length > 1 ? `${index + 1}. ${clip.title}` : clip.title));
       section.append(element('p', `${submissions.length} participant${submissions.length === 1 ? "" : "s"}, ${marks.length} choice${marks.length === 1 ? "" : "s"}, ${submissions.length - marks.length} without a choice.`));
-      section.append(element('p', 'Click offset (seconds): negative = before the annotated turn end; positive = after. Each translucent dot is one choice; darker areas contain more choices.'));
+      section.append(element('p', 'Each dot shows one click. Negative times are before the speaker finished the last word. Positive times are after. Darker spots mean more clicks landed together.'));
       const minimum = -Math.ceil(clip.turnEnd);
       const maximum = Math.max(0.5, Math.ceil(Math.max(clip.duration - clip.turnEnd, ...offsets)));
       const x = t => 40 + (t - minimum) / (maximum - minimum) * 520;
@@ -34,7 +34,7 @@
       const axis = element('div'); axis.className = 'trp-axis';
       axis.append(element('span', `${minimum.toFixed(1)} s`), element('span', `${maximum.toFixed(1)} s`));
       plot.append(axis);
-      section.append(plot, element('p', 'The dashed line marks offset 0: the annotated final turn end.'));
+      section.append(plot, element('p', 'The dashed line shows when the speaker finished the last word (0 seconds).'));
       const frequencies = new Map();
       for (const value of offsets) {
         const bin = Math.floor(value / 0.25);
@@ -42,11 +42,11 @@
       }
       const details = element('details');
       details.className = 'glossary-box';
-      details.append(element('summary', 'Read distribution counts as text'));
+      details.append(element('summary', 'See the click counts in a table'));
       const table = element('table'); table.className = 'trp-table';
-      table.append(element('caption', 'Nonempty 0.25-second offset intervals; lower bound included, upper bound excluded'));
+      table.append(element('caption', 'We grouped clicks by quarter seconds. Each range includes its start and leaves out its end. Empty ranges are skipped.'));
       const head = element('thead'), header = element('tr');
-      for (const text of ['Click offset interval (s)', 'Choices']) {
+      for (const text of ['Click time (seconds)', 'Choices']) {
         const th = element('th', text); th.scope = 'col'; header.append(th);
       }
       head.append(header); table.append(head);
@@ -56,8 +56,8 @@
       }
       const missing = element('tr'); missing.append(element('td', 'No choice'), element('td', String(submissions.length - marks.length))); body.append(missing);
       table.append(body); details.append(table); section.append(details);
-      if (clip.internalTRPNote) section.append(element('p', `Discussion: ${clip.internalTRPNote} The possible internal completion is around ${clip.internalTRP.toFixed(2)} seconds into the excerpt, not an answer key.`));
-      section.append(element('p', 'Early choices may suggest a possible overlap and late choices a possible gap. Clicks include reaction time; they are not actual speech onsets.'));
+      if (clip.internalTRPNote) section.append(element('p', `${clip.internalTRPNote} Did the speaker sound finished around ${clip.internalTRP.toFixed(2)} seconds in? You might have heard it differently.`));
+      section.append(element('p', 'Would you have talked over the speaker or left a gap? Remember, it takes time to click, and we didn’t record your voice.'));
       target.append(section);
     });
   }

@@ -31,7 +31,7 @@
 #live-transcript { font-family: "Merriweather Sans", sans-serif; }
 .trp-distribution .trp-table { table-layout: fixed; overflow-wrap: anywhere; }
 
-.trp-mode-links a, #teacher-entry { color: var(--uga-red); text-decoration: underline; }
+.trp-mode-links a { color: var(--uga-red); text-decoration: underline; }
 #mode-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 #listening-options .btn-row { margin-bottom: 1rem; }
 .trp-dot-plot circle { stroke: #9b0028; stroke-width: 1; }
@@ -51,4 +51,23 @@
 #live-round { font-size: 1.15rem; margin-top: 1rem; }
 #live-context, #live-status, #live-prompt { font-size: 1rem; margin: .5rem 0; }
 
-.trp-transcript:focus-visible { outline: 3px solid #06588b; outline-offset: 3px; }
+/* Playback moves focus to a new action even after a pointer click. */
+.trp-transcript:focus-visible, .trp-actions button:focus, #live-mark:focus,
+#main :is(a, button, select, input, summary):focus-visible {
+  outline: 3px solid #06588b;
+  outline-offset: 3px;
+}
+#practice-panel nav { margin-bottom: 1.25rem; }
+
+/* Keep setup and the link together, then stack them on narrow screens. */
+.trp-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem; }
+.trp-step { min-width: 0; border-top: 2px solid var(--line); padding: 1rem 0; }
+.trp-step h2 { margin: 0 0 1rem; font-size: 1.25rem; text-transform: none; letter-spacing: normal; }
+.trp-step .field { margin-bottom: .8rem; }
+#live-teacher-tools p:empty { display: none; }
+#live-identity, #live-counts { color: var(--uga-red); font-weight: 700; }
+#live-copy-status:not(:empty), #play-notices #live-status { display: block; padding: .65rem; background: var(--panel-alt); }
+#prepare-status { margin: .65rem 0 0; font-weight: 700; }
+#live-link { font: 1rem "IBM Plex Mono", monospace; }
+#live-progress { accent-color: var(--uga-red); }
+#live-teacher-tools { padding-inline: .75rem; }
