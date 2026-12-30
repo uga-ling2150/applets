@@ -123,6 +123,21 @@ function oauthHarness(t) {
   return {...s, begin, github, logs, methods};
 }
 
+test('classroom OAuth handles redirects manually on the deployed Workers compatibility date',async t=>{
+  const s = oauthHarness(t), a = await s.begin();
+  assert.ok((await a.callback()).headers.get('location').startsWith(trpPage+'#teacher-signin='));
+  assert.deepEqual(s.methods(),['POST','GET']);
+  for (const {arguments:[,options]} of s.github.mock.calls) {
+    assert.equal(options.redirect,'manual');
+    assert.ok(options.headers['User-Agent']);
+  }
+  const b = await s.begin();
+  s.github.mock.mockImplementationOnce(async()=>{throw new TypeError('Network connection lost: private content');});
+  const failed = await b.callback();
+  assert.equal(failed.headers.get('location'),trpPage+'#teacher-error=exchange');
+  assert.deepEqual(s.logs(),[['classroom-auth 9a exchange 0 disconnected']]);
+});
+
 test('9A never repeats a failed exchange, and logs only known reasons', async t => {
   const s = oauthHarness(t);
   const cases = [

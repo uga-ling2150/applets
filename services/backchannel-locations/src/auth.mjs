@@ -71,7 +71,7 @@ export async function oauth(r,env,auth){
  try {
   // A code can be spent only once. An interrupted exchange needs a fresh login.
   const response=await fetch('https://github.com/login/oauth/access_token',{
-   method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+   method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),
    headers:{Accept:'application/json','Content-Type':'application/json','User-Agent':agent},
    body:JSON.stringify({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code,redirect_uri:callback,code_verifier:verifier})
   });
@@ -86,7 +86,7 @@ export async function oauth(r,env,auth){
   // A profile GET is safe to repeat once on a transient upstream/network failure.
   const getProfile=()=>fetch('https://api.github.com/user',{
    headers:{Authorization:'Bearer '+value.access_token,Accept:'application/vnd.github+json','User-Agent':agent},
-   redirect:'error',signal:AbortSignal.timeout(6000)
+   redirect:'manual',signal:AbortSignal.timeout(6000)
   });
   let profile=await getProfile().catch(()=>null);
   if(activity==='9a'&&(!profile||(!limited(profile)&&[408,500,502,503,504].includes(profile.status)))){
@@ -106,5 +106,11 @@ export async function oauth(r,env,auth){
   const {handoff}=await issued.json();
   if(!handoff)return failure(issued.status,'invalid_handoff');
   return redirect('teacher-signin='+handoff,clear);
- }catch{return failure(0,'exception');}
+ } catch (error) {
+  // Classify known transport failures, without exposing the request in a message.
+  const reason = /network connection lost|disconnected|connection reset/i.test(error?.message) ? 'disconnected'
+   : /time.?out|timed out/i.test(error?.name+' '+error?.message) ? 'timeout'
+   : error?.name==='TypeError' ? 'request_error' : 'exception';
+  return failure(0,reason);
+ }
 }
