@@ -12,18 +12,37 @@
     $('mode-links').hidden = name === 'entry';
     $('practice-link').hidden = name === 'practice';
   }
-  if (mode === 'practice') {
-    guide('practice');
-    $('live-lesson').before($('practice-panel'));
-    return;
+  // Keep the lesson and the applet in their template positions. On student
+  // landing pages the native disclosure is the only visible teacher control.
+  function offerTeacherTools() {
+    $('live-teacher-tools').hidden = false;
+    $('live-login').prepend($('live-error'));
+    if (token) {
+      $('live-signin').onclick = null;
+      $('live-signin').href = '?mode=teacher#live-teacher-tools';
+      text('live-signin', 'Open teacher tools');
+      text('live-login-info', 'Return to your classroom to prepare a recording or share the link.');
+    }
   }
   try { token = sessionStorage.getItem('7a-teacher-session') || ''; } catch {}
+  $('live-signin').onclick = event => {
+    try { sessionStorage.setItem('9a-return-search', location.search); }
+    catch {
+      event.preventDefault();
+      text('live-error', signInError('storage'));
+    }
+  };
+  if (mode === 'practice') {
+    guide('practice');
+    if (params.get('view') !== 'teacher') offerTeacherTools();
+    return;
+  }
   // Opening the catalog must not add a student to a classroom. Preserve
   // direct classroom, recording and pinned links, and existing teacher sessions.
   const direct = params.has('room') || params.has('recording') || params.has('session');
   if (!handoff && !authError && !direct && mode !== 'live' && mode !== 'teacher' && (!token || mode === 'options')) {
     guide('entry');
-    $('live-lesson').before($('listening-options'));
+    offerTeacherTools();
     $('listening-options').hidden = false;
     return;
   }
@@ -83,7 +102,7 @@
     $('live-teacher-details').open = true;
     $('live-login').hidden = false;
     $('live-login').prepend($('live-error'));
-    $('live-lesson').before($('live-teacher-tools'));
+    if (authError || handoff) $('teacher-entry').focus();
   }
   function fail(message) {
     text('live-error', message);
@@ -250,7 +269,7 @@
     $('live-download').disabled = !record;
     $('live-results').hidden = !state || (teacher ? !closed(state) : !state.released);
     $('live-results').disabled = $('live-results').hidden;
-    const round = !state ? 'Waiting for the teacher' : listening ? 'Classroom listening' :
+    const round = !state ? (teacher ? 'Choose a recording below' : 'Waiting for the teacher') : listening ? 'Classroom listening' :
       status === 'countdown' ? 'Starting in ' + Math.max(0, Math.ceil((state.startAt - clock.now(performance.now())) / 1000)) + '…' :
       ({ ready: 'Ready to listen', paused: 'Playback paused', ended: 'Recording complete', cancelled: 'Recording cancelled' })[status];
     text('live-round', round);
@@ -581,13 +600,6 @@
       text('live-copy-status', 'Link selected. Press Command+C on Mac or Ctrl+C on Windows to copy it.');
     }
   };
-  $('live-signin').onclick = event => {
-    try { sessionStorage.setItem('9a-return-search', location.search); }
-    catch {
-      event.preventDefault();
-      fail(signInError('storage'));
-    }
-  };
   $('live-logout').onclick = async () => {
     clearTimeout(countdown);
     audio.pause();
@@ -662,7 +674,10 @@
         const d = await api('/api/teacher/exchange', 'POST', { handoff }, false);
         try {
           sessionStorage.setItem('7a-teacher-session', d.token);
-          return location.replace(location.pathname + location.search);
+          // A fragment-only navigation would leave the handoff screen running.
+          // Reload the clean teacher URL, then focus the tools after verification.
+          history.replaceState(null, '', location.pathname + location.search + '#live-teacher-tools');
+          return location.reload();
         } catch { fail(signInError('storage')); }
       } catch (error) {
         fail(signInError(error.status === 401 ? 'handoff' : 'session'));
@@ -687,18 +702,18 @@
     }
     const requested = params.get('room');
     guide(teacher ? 'teacher' : 'live');
-    // Keep the listening action first. The full lesson stays visible below it.
     $('live-panel').hidden = false;
-    $('live-panel').after($('live-lesson'));
     $('live-teacher-tools').hidden = !teacher;
     $('live-teacher').hidden = !teacher;
     $('live-student').hidden = $('live-prompt').hidden = $('live-personal').hidden = $('live-login').hidden = teacher;
     if (teacher) {
       $('live-teacher-details').open = true;
-      $('live-panel').before($('live-teacher-tools'));
+      if (location.hash === '#live-teacher-tools') {
+        history.replaceState(null, '', location.pathname + location.search);
+        $('teacher-entry').focus();
+      }
       $('teacher-notices').append($('live-error'), $('live-retry'));
       $('play-notices').append($('live-status'));
-      text('live-title', 'Recording and class results');
     }
     if (requested && !/^[A-Z2-9]{8}$/.test(requested)) throw Error('Use the classroom link provided by your teacher.');
     try {

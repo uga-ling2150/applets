@@ -9,9 +9,9 @@ Independent practice does not upload student choices. Classroom listening uses t
 Before classroom release, listen to all five excerpts for clarity, prosodic cues, and accidental next-speaker leakage. Review the cuts and the AMI transcript, especially excerpt 4's fragmented words. If a clip is replaced, change the data version in `core.js` so old imports are rejected.
 
 
-## Teacher-led listening, December 17 revision
+## Teacher-led listening
 
-1. Open `9A_turn_taking_trps.html`, choose **Teacher sign-in and group tools** and sign in with an authorized GitHub teacher account. A teacher already signed in can go straight to the controls. Choose an excerpt and select **Prepare recording**. Share the **Student link for all recordings** once. It contains only the room code. Old links containing `&session=` stay pinned to their original recording.
+1. Open `9A_turn_taking_trps.html`, scroll past the lesson and listening options, and expand **Lead a class as a teacher**. Sign in with the GitHub account your course team approved. The direct `?mode=teacher` link opens this section below the lesson. A teacher already signed in can go straight to the controls. Choose an excerpt and select **Prepare recording**. Share the **Student link for all recordings** once. It contains only the room code. Old links containing `&session=` stay pinned to their original recording.
 2. Wait for the joined count, then start playback through classroom speakers. Students use the same tab throughout the activity. A click, Space or Enter on the button records one choice per browser per recording. Students see no progress bar, waveform or automatic transcript. Opening the optional transcript is recorded separately for each recording.
 3. Let the response window close, then check the submission count and share the comparison. A browser with no choice submits a zero-choice record. Use **Download classroom CSV** for this recording. Use **Choose the current classroom or an earlier recording** to review and export an earlier round. Return to **Current classroom** to prepare the next excerpt.
 4. Select another excerpt and choose **Prepare next recording**. The previous comparison is cleared and students join the next session automatically without changing URLs. Each session has its own clip, clock anchors, transcript flag, participant numbering, release flag and results. Replaying an excerpt as a new session produces a new comparison. The existing limits are 20 sessions per collection and 60 browsers per session.
@@ -22,7 +22,7 @@ A student who loses connectivity should keep the tab open or reopen the same lin
 
 Opening the catalog page alone does not join a classroom. Students should use the shared link for their room. A browser without Web Locks can view the classroom but cannot submit choices. Open the link over HTTPS in a browser that supports Web Locks.
 
-Independent practice at `?mode=practice` uses local playback. A choice is possible only during playback. Students can replay an excerpt if they missed it. Replaying preserves an existing choice. The waveform and transcript appear after playback. To combine downloaded JSON files locally, choose **Teacher sign-in and group tools** and then **Combine independent practice files (JSON)**. This opens `?mode=practice&view=teacher#practice-tools` without a classroom sign-in.
+Independent practice at `?mode=practice` uses local playback. A choice is possible only during playback. Students can replay an excerpt if they missed it. Replaying preserves an existing choice. The waveform and transcript appear after playback. To combine downloaded JSON files locally, expand **Lead a class as a teacher** below the activity and then choose **Combine independent practice files (JSON)**. This opens `?mode=practice&view=teacher#practice-tools` without a classroom sign-in.
 
 Excerpt 2 already contains multiple TCUs: after “that sounds like a rough idea” (around 6.42 s), the same speaker continues with a question. Its internal completion is a discussion example, not a second answer key; the final annotated turn end remains the common offset reference.
 

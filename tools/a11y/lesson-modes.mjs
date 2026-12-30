@@ -17,6 +17,7 @@ try {
     window.fetch = async url => {
       const path = new URL(url).pathname;
       window.requests.push(path);
+      if (path === '/api/teacher/exchange') return Response.json({token:'offline-test'});
       if (path === '/api/teacher/session') return Response.json({username:'test'});
       if (!path.endsWith('/live')) throw Error('Unexpected request ' + path);
       const query = new URLSearchParams(location.search);
@@ -47,21 +48,45 @@ try {
   assert.match(reflection, /natural/i);
   assert.match(reflection, /context/i);
   assert.equal(await page.locator('.model textarea:visible').count(), 3);
+  async function checkOrder(...sections) {
+    const actual = await page.locator('main > :visible').evaluateAll(elements =>
+      elements.map(element => element.id || element.className));
+    assert.deepEqual(actual, ['live-lesson', ...sections, 'reflection-container']);
+    for (const panel of await page.locator('main > .app-wrapper:visible').all()) {
+      assert.ok(await panel.locator('.hero .hero-text h2').isVisible());
+    }
+    assert.equal(await page.locator('#live-lesson > :first-child').getAttribute('id'), 'activity-title');
+  }
   await page.goto(classroom);
   await lesson();
   assert.ok(await shown('#listening-options'));
-  assert.ok(!await shown('#live-teacher-tools'));
+  await checkOrder('listening-options', 'live-teacher-tools');
+  assert.ok(await shown('#teacher-entry'));
+  assert.ok(!await shown('#live-signin'));
+  assert.ok(!await shown('#live-teacher-tools a[href*="view=teacher"]'));
   assert.deepEqual(await page.evaluate(() => window.requests), []);
-  await page.click('#teacher-entry');
+  await page.locator('#teacher-entry').press('Enter');
+  await checkOrder('listening-options', 'live-teacher-tools');
   assert.ok(await shown('#live-signin'));
   assert.ok(!await shown('#live-teacher'));
   assert.deepEqual(await page.evaluate(() => window.requests), []);
   await page.click('#live-teacher-tools a[href*="view=teacher"]');
   assert.ok(await shown('#practice-tools'));
+  await checkOrder('practice-panel', 'practice-tools', 'mode-links');
+  await page.goto(classroom + '?mode=teacher');
+  await checkOrder('live-teacher-tools', 'mode-links');
+  assert.ok(await shown('#live-signin'));
+  assert.equal(await page.evaluate(() => scrollY), 0);
   await page.goto(classroom + '?mode=practice');
   await lesson();
   assert.ok(await shown('#practice-guide'));
-  assert.ok(await shown('#practice-panel a[href="?mode=teacher"]'));
+  await checkOrder('practice-panel', 'live-teacher-tools', 'mode-links');
+  assert.ok(await shown('#teacher-entry'));
+  assert.ok(!await shown('#live-signin'));
+  await page.locator('#teacher-entry').press('Space');
+  assert.ok(await shown('#live-signin'));
+  await page.locator('#teacher-entry').press('Space');
+  assert.ok(!await shown('#live-signin'));
   assert.match(await page.textContent('#round-status'), /Start listening/);
   assert.ok(await page.isDisabled('#mark'));
   assert.ok(await shown('#start'));
@@ -71,6 +96,7 @@ try {
   for (const suffix of ['', '&session=previous-session']) {
     await page.goto(classroom + '?room=ABCDEFGH' + suffix);
     await page.waitForFunction(() => window.requests.length > 0);
+    await checkOrder('live-panel', 'mode-links');
     assert.ok(await shown('#live-guide'));
     assert.ok(await shown('#live-mark'));
     assert.ok(await page.isDisabled('#live-mark'));
@@ -81,11 +107,18 @@ try {
     assert.ok(!await shown('#teacher-entry'));
     assert.ok(!await shown('#practice-tools'));
   }
-  // The next recording defaults to 2 s only when no prior setting was saved.
-  await page.addInitScript(() => sessionStorage.setItem('7a-teacher-session','offline-test'));
+  // The handoff must load a verified teacher session, not just change the hash.
+  await page.evaluate(() => sessionStorage.setItem('9a-return-search', '?room=ABCDEFGH'));
+  await page.goto(classroom + '#teacher-signin=offline');
+  await page.waitForSelector('#live-prepare:enabled');
+  assert.equal(await page.textContent('#live-identity'), 'Teacher: test');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'teacher-entry');
+  assert.equal(new URL(page.url()).hash, '');
+  await checkOrder('live-panel', 'live-teacher-tools', 'mode-links');
   // A pre-upgrade room has no capability flag or timing options.
   await page.goto(classroom + '?room=ABCDEFGH&single');
   await page.waitForSelector('#live-prepare:enabled');
+  await checkOrder('live-panel', 'live-teacher-tools', 'mode-links');
   assert.ok(await shown('#live-single-help'));
   assert.deepEqual(await page.locator('#live-teacher .trp-step h2').allTextContents(),
     ['1. Prepare a recording', '2. Share the student link', '3. Play for the class']);
@@ -107,6 +140,11 @@ try {
     assert.match(await page.inputValue('#live-link'), /[?]room=ABCDEFGH$/);
     assert.equal(await page.inputValue('#live-window'), expected);
   }
+  await page.goto(classroom + '?mode=options');
+  await checkOrder('listening-options', 'live-teacher-tools');
+  await page.click('#teacher-entry');
+  assert.equal(await page.textContent('#live-signin'), 'Open teacher tools');
+  assert.deepEqual(await page.evaluate(() => window.requests), []);
   assert.deepEqual(errors, []);
   console.log('2B lessons and 9A catalog, teacher, practice and classroom views passed.');
 } finally {

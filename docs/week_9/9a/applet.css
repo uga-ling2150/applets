@@ -33,7 +33,7 @@
 
 .trp-mode-links a { color: var(--uga-red); text-decoration: underline; }
 #mode-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
-#listening-options .btn-row { margin-bottom: 1rem; }
+#listening-options .btn-row { margin-bottom: 0; }
 .trp-dot-plot circle { stroke: #9b0028; stroke-width: 1; }
 
 .trp-axis { display: flex; justify-content: space-between; margin: 0 6.667%; font-size: .9rem; color: var(--text); }
@@ -46,10 +46,8 @@
 #live-teacher-tools select, #live-teacher-tools input { width: 100%; min-width: 0; }
 #live-teacher-tools .field { min-width: 0; }
 
-#live-title, #live-round { text-transform: none; letter-spacing: normal; line-height: 1.25; }
-#live-title { font-size: clamp(1.35rem, 4vw, 1.8rem); }
-#live-round { font-size: 1.15rem; margin-top: 1rem; }
-#live-context, #live-status, #live-prompt { font-size: 1rem; margin: .5rem 0; }
+#live-round { font-size: 1.15rem; text-transform: none; letter-spacing: normal; line-height: 1.25; }
+#live-context, #live-status { font-size: 1rem; margin: .5rem 0; }
 
 /* Playback moves focus to a new action even after a pointer click. */
 .trp-transcript:focus-visible, .trp-actions button:focus, #live-mark:focus,
@@ -57,7 +55,6 @@
   outline: 3px solid #06588b;
   outline-offset: 3px;
 }
-#practice-panel nav { margin-bottom: 1.25rem; }
 
 /* Keep setup and the link together, then stack them on narrow screens. */
 .trp-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem; }
@@ -68,6 +65,7 @@
 #live-identity, #live-counts { color: var(--uga-red); font-weight: 700; }
 #live-copy-status:not(:empty), #play-notices #live-status { display: block; padding: .65rem; background: var(--panel-alt); }
 #prepare-status { margin: .65rem 0 0; font-weight: 700; }
-#live-link { font: 1rem "IBM Plex Mono", monospace; }
+#live-link { font-size: 1rem; }
 #live-progress { accent-color: var(--uga-red); }
-#live-teacher-tools { padding-inline: .75rem; }
+#live-teacher-details[open] > summary { margin-bottom: 1rem; }
+#live-teacher-details .trp-mode-links { margin: 1rem 0 0; }
